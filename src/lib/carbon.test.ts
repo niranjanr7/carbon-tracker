@@ -34,7 +34,11 @@ const { mockAuth, mockCloud } = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/firebase", () => ({
-  auth: { get currentUser() { return mockAuth.currentUser; } },
+  auth: {
+    get currentUser() {
+      return mockAuth.currentUser;
+    },
+  },
 }));
 vi.mock("firebase/auth", () => ({ onAuthStateChanged: () => () => {} }));
 vi.mock("@/lib/cloud-data", () => mockCloud);
@@ -59,10 +63,27 @@ describe("dailyElectricityEmissions", () => {
   });
 
   it("calculates monthly emissions per person for shared household energy", () => {
-    expect(monthlyPerPersonTotals([
-      { id: "1", date: "2026-10-01", transport: 10, energy: 60, lpg: 30, food: 5, householdMembers: 3 },
-      { id: "2", date: "2026-10-02", transport: 2, energy: 0, lpg: 0, food: 1 },
-    ])).toEqual([{ month: "2026-10", value: 48 }]);
+    expect(
+      monthlyPerPersonTotals([
+        {
+          id: "1",
+          date: "2026-10-01",
+          transport: 10,
+          energy: 60,
+          lpg: 30,
+          food: 5,
+          householdMembers: 3,
+        },
+        {
+          id: "2",
+          date: "2026-10-02",
+          transport: 2,
+          energy: 0,
+          lpg: 0,
+          food: 1,
+        },
+      ]),
+    ).toEqual([{ month: "2026-10", value: 48 }]);
   });
 
   it("assigns monthly eco grades at the defined per-person thresholds", () => {
@@ -74,13 +95,21 @@ describe("dailyElectricityEmissions", () => {
   });
 
   it("counts only consecutive months at or below the monthly goal", () => {
-    expect(monthlyGoalStreak([
-      { month: "2026-08", value: 90 },
-      { month: "2026-09", value: 95 },
-      { month: "2026-10", value: 100 },
-      { month: "2026-11", value: 80 },
-    ], 100, "2026-11")).toBe(4);
-    expect(monthlyGoalStreak([{ month: "2026-11", value: 101 }], 100, "2026-11")).toBe(0);
+    expect(
+      monthlyGoalStreak(
+        [
+          { month: "2026-08", value: 90 },
+          { month: "2026-09", value: 95 },
+          { month: "2026-10", value: 100 },
+          { month: "2026-11", value: 80 },
+        ],
+        100,
+        "2026-11",
+      ),
+    ).toBe(4);
+    expect(
+      monthlyGoalStreak([{ month: "2026-11", value: 101 }], 100, "2026-11"),
+    ).toBe(0);
   });
 });
 
@@ -89,7 +118,15 @@ describe("account data storage", () => {
     const { result } = renderHook(() => useRecords());
 
     expect(result.current).toEqual([]);
-    await act(async () => addRecord({ date: "2026-11-10", transport: 1, energy: 2, lpg: 3, food: 4 }));
+    await act(async () =>
+      addRecord({
+        date: "2026-11-10",
+        transport: 1,
+        energy: 2,
+        lpg: 3,
+        food: 4,
+      }),
+    );
     expect(result.current).toHaveLength(1);
     expect(mockCloud.saveCloudRecord).toHaveBeenCalledWith(
       "rakshitha-uid",
@@ -98,11 +135,23 @@ describe("account data storage", () => {
   });
 
   it("keeps new users' records, profile, and goals separate", async () => {
-    await addRecord({ date: "2026-11-10", transport: 1, energy: 2, lpg: 3, food: 4 });
-    await setUser({ name: "Rakshitha", email: "rakshitha@example.com", joined: "2026-11-10" });
+    await addRecord({
+      date: "2026-11-10",
+      transport: 1,
+      energy: 2,
+      lpg: 3,
+      food: 4,
+    });
+    await setUser({
+      name: "Rakshitha",
+      email: "rakshitha@example.com",
+      joined: "2026-11-10",
+    });
     await setMonthlyGoal(75);
 
-    const rakshithaRecords = JSON.parse(localStorage.getItem("carbontracker.rakshitha-uid.records") ?? "[]");
+    const rakshithaRecords = JSON.parse(
+      localStorage.getItem("carbontracker.rakshitha-uid.records") ?? "[]",
+    );
     expect(rakshithaRecords).toHaveLength(1);
     expect(getUser().name).toBe("Rakshitha");
     expect(getMonthlyGoal()).toBe(75);
@@ -116,8 +165,18 @@ describe("account data storage", () => {
 
     expect(getUser().name).toBe("Niranjan");
     expect(getMonthlyGoal()).toBe(100);
-    await addRecord({ date: "2026-11-10", transport: 5, energy: 6, lpg: 7, food: 8 });
-    expect(JSON.parse(localStorage.getItem("carbontracker.niranjan-uid.records") ?? "[]")).toHaveLength(1);
+    await addRecord({
+      date: "2026-11-10",
+      transport: 5,
+      energy: 6,
+      lpg: 7,
+      food: 8,
+    });
+    expect(
+      JSON.parse(
+        localStorage.getItem("carbontracker.niranjan-uid.records") ?? "[]",
+      ),
+    ).toHaveLength(1);
 
     mockAuth.currentUser = {
       uid: "rakshitha-uid",
@@ -125,37 +184,61 @@ describe("account data storage", () => {
       displayName: "Rakshitha",
       metadata: { creationTime: "2026-11-10T00:00:00.000Z" },
     };
-    expect(JSON.parse(localStorage.getItem("carbontracker.rakshitha-uid.records") ?? "[]")).toHaveLength(1);
+    expect(
+      JSON.parse(
+        localStorage.getItem("carbontracker.rakshitha-uid.records") ?? "[]",
+      ),
+    ).toHaveLength(1);
   });
 
   it("migrates existing data only for the matching saved profile", () => {
-    localStorage.setItem("carbontracker.user", JSON.stringify({
-      name: "Niranjan",
-      email: "niranjan@example.com",
-      joined: "2025-01-01",
-    }));
-    localStorage.setItem("carbontracker.records", JSON.stringify([{ id: "legacy" }]));
+    localStorage.setItem(
+      "carbontracker.user",
+      JSON.stringify({
+        name: "Niranjan",
+        email: "niranjan@example.com",
+        joined: "2025-01-01",
+      }),
+    );
+    localStorage.setItem(
+      "carbontracker.records",
+      JSON.stringify([{ id: "legacy" }]),
+    );
     localStorage.setItem("carbontracker.monthlyGoalPerPerson", "80");
 
     migrateLegacyUserData("niranjan-uid", "NIRANJAN@example.com");
 
-    expect(localStorage.getItem("carbontracker.niranjan-uid.records")).toBe('[{"id":"legacy"}]');
-    expect(localStorage.getItem("carbontracker.niranjan-uid.monthlyGoal")).toBe("80");
+    expect(localStorage.getItem("carbontracker.niranjan-uid.records")).toBe(
+      '[{"id":"legacy"}]',
+    );
+    expect(localStorage.getItem("carbontracker.niranjan-uid.monthlyGoal")).toBe(
+      "80",
+    );
     expect(localStorage.getItem("carbontracker.records")).toBeNull();
     expect(localStorage.getItem("carbontracker.user")).toBeNull();
   });
 
   it("does not copy legacy data to a different user's account", () => {
-    localStorage.setItem("carbontracker.user", JSON.stringify({
-      name: "Niranjan",
-      email: "niranjan@example.com",
-      joined: "2025-01-01",
-    }));
-    localStorage.setItem("carbontracker.records", JSON.stringify([{ id: "legacy" }]));
+    localStorage.setItem(
+      "carbontracker.user",
+      JSON.stringify({
+        name: "Niranjan",
+        email: "niranjan@example.com",
+        joined: "2025-01-01",
+      }),
+    );
+    localStorage.setItem(
+      "carbontracker.records",
+      JSON.stringify([{ id: "legacy" }]),
+    );
 
     migrateLegacyUserData("rakshitha-uid", "rakshitha@example.com");
 
-    expect(localStorage.getItem("carbontracker.rakshitha-uid.records")).toBeNull();
-    expect(localStorage.getItem("carbontracker.records")).toBe('[{"id":"legacy"}]');
+    expect(
+      localStorage.getItem("carbontracker.rakshitha-uid.records"),
+    ).toBeNull();
+    expect(localStorage.getItem("carbontracker.records")).toBe(
+      '[{"id":"legacy"}]',
+    );
   });
 });

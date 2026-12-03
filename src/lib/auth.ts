@@ -3,7 +3,8 @@ export type ProtectedPath = "/calculator" | "/dashboard";
 const RETURN_TO_KEY = "carbontracker.authReturnTo";
 
 export function rememberProtectedPath(pathname: string) {
-  const path: ProtectedPath = pathname === "/calculator" ? "/calculator" : "/dashboard";
+  const path: ProtectedPath =
+    pathname === "/calculator" ? "/calculator" : "/dashboard";
   sessionStorage.setItem(RETURN_TO_KEY, path);
 }
 

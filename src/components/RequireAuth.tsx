@@ -8,7 +8,9 @@ import { migrateLocalAccountToCloud } from "@/lib/cloud-data";
 
 export function RequireAuth({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
-  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const pathname = useRouterState({
+    select: (state) => state.location.pathname,
+  });
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -29,7 +31,10 @@ export function RequireAuth({ children }: { children: ReactNode }) {
         }
         void (async () => {
           try {
-            migrateLegacyUserData(authenticatedUser.uid, authenticatedUser.email ?? "");
+            migrateLegacyUserData(
+              authenticatedUser.uid,
+              authenticatedUser.email ?? "",
+            );
             await migrateLocalAccountToCloud(authenticatedUser.uid);
             if (active && currentGeneration === generation) {
               setUser(authenticatedUser);
@@ -37,7 +42,11 @@ export function RequireAuth({ children }: { children: ReactNode }) {
             }
           } catch (syncError) {
             if (active && currentGeneration === generation) {
-              setError(syncError instanceof Error ? syncError.message : "Unable to sync account data.");
+              setError(
+                syncError instanceof Error
+                  ? syncError.message
+                  : "Unable to sync account data.",
+              );
               setLoading(false);
             }
           }
@@ -68,14 +77,23 @@ export function RequireAuth({ children }: { children: ReactNode }) {
         <div role="alert" className="max-w-md text-center">
           <p className="font-semibold">Unable to verify your sign-in.</p>
           <p className="mt-2 text-sm text-muted-foreground">{error}</p>
-          <Link to="/login" className="mt-4 inline-block text-primary underline">Go to login</Link>
+          <Link
+            to="/login"
+            className="mt-4 inline-block text-primary underline"
+          >
+            Go to login
+          </Link>
         </div>
       </div>
     );
   }
 
   if (loading || !user) {
-    return <div className="flex min-h-screen items-center justify-center text-sm text-muted-foreground">Checking your sign-in…</div>;
+    return (
+      <div className="flex min-h-screen items-center justify-center text-sm text-muted-foreground">
+        Checking your sign-in…
+      </div>
+    );
   }
 
   return children;

@@ -98,7 +98,11 @@
   --sidebar-accent-foreground: oklch(0.96 0.01 150);
   --sidebar-border: oklch(0.32 0.04 158);
   --sidebar-ring: oklch(0.55 0.15 150);
-  --hero-overlay: linear-gradient(90deg, oklch(0.18 0.05 158 / 0.92), oklch(0.18 0.05 158 / 0.3));
+  --hero-overlay: linear-gradient(
+    90deg,
+    oklch(0.18 0.05 158 / 0.92),
+    oklch(0.18 0.05 158 / 0.3)
+  );
   --shadow-soft: 0 4px 20px -8px oklch(0.3 0.08 155 / 0.15);
 }
 

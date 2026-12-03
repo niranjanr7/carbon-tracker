@@ -3,14 +3,18 @@ import { getAuth } from "firebase/auth";
 import { getFirestore } from "firebase/firestore";
 
 const firebaseConfig = {
-  apiKey: import.meta.env["VITE_FIREBASE_API_KEY"],
-  authDomain: import.meta.env["VITE_FIREBASE_AUTH_DOMAIN"],
-  projectId: import.meta.env["VITE_FIREBASE_PROJECT_ID"],
-  storageBucket: import.meta.env["VITE_FIREBASE_STORAGE_BUCKET"],
-  messagingSenderId: import.meta.env["VITE_FIREBASE_MESSAGING_SENDER_ID"],
-  appId: import.meta.env["VITE_FIREBASE_APP_ID"],
-  measurementId: import.meta.env["VITE_FIREBASE_MEASUREMENT_ID"],
+  apiKey: "AIzaSyAJdSuCgIVEoDpVVs0u8rNphONiq1wtc3Q",
+  authDomain: "carbon-tracker-331f5.firebaseapp.com",
+  projectId: "carbon-tracker-331f5",
+  storageBucket: "carbon-tracker-331f5.firebasestorage.app",
+  messagingSenderId: "113181631954",
+  appId: "1:113181631954:web:a2eaac5b8d0fa8955ad40b",
+  measurementId: "G-4XK3XMVKKX",
 };
+
+if (!firebaseConfig.apiKey) {
+  throw new Error("Firebase API key is missing. Check .env.local");
+}
 
 const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
 
