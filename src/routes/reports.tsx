@@ -37,6 +37,7 @@ function Reports() {
     <AppShell
       title="Generate Report"
       subtitle="Download or print your carbon footprint report."
+      artwork="reports"
     >
       <div className="grid gap-4 lg:grid-cols-3">
         <Panel className="space-y-4 lg:col-span-2">

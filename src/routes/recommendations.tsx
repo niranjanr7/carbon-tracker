@@ -83,6 +83,7 @@ function Recs() {
     <AppShell
       title="Personalized Recommendations"
       subtitle="Based on your data, here are some suggestions to reduce your footprint."
+      artwork="recommendations"
     >
       <Panel className="mb-4 flex items-center gap-4 bg-accent">
         <AlertTriangle className="h-8 w-8 text-chart-3" />

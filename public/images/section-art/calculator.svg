@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" role="img" aria-label="Calculator: translucent holographic calculator with leaf energy">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#061528"/><stop offset=".58" stop-color="#0b3140"/><stop offset="1" stop-color="#15534c"/></linearGradient><linearGradient id="water" x2="0" y2="1"><stop stop-color="#103f43"/><stop offset=".45" stop-color="#092b38"/><stop offset="1" stop-color="#061525"/></linearGradient><linearGradient id="mount" x2="0" y2="1"><stop stop-color="#102f3c"/><stop offset="1" stop-color="#071a2a"/></linearGradient><linearGradient id="glass" x2="1" y2="1"><stop stop-color="#8fffe0" stop-opacity=".2"/><stop offset="1" stop-color="#19c9a5" stop-opacity=".05"/></linearGradient><radialGradient id="haze"><stop stop-color="#00f5b4" stop-opacity=".32"/><stop offset="1" stop-color="#00f5b4" stop-opacity="0"/></radialGradient><linearGradient id="reflection" x2="0" y2="1"><stop stop-color="#91ffe0" stop-opacity=".7"/><stop offset="1" stop-color="#00d9a1" stop-opacity="0"/></linearGradient><filter id="glow" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="9" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter><mask id="fade"><rect y="450" width="1600" height="450" fill="url(#reflection)"/></mask>
+  </defs>
+  <rect width="1600" height="900" fill="url(#sky)"/><ellipse cx="1120" cy="390" rx="440" ry="250" fill="url(#haze)"/>
+  <path d="M0 430 170 355l125 48 170-122 150 140 175-92 150 108 150-126 145 116 156-94 209 110v70H0Z" fill="#0b2535"/><path d="m0 445 205-66 141 49 164-76 169 89 161-65 145 57 178-86 159 84 247-61v70H0Z" fill="url(#mount)"/><rect y="450" width="1600" height="450" fill="url(#water)"/><path d="M0 474h1600" stroke="#52d9b4" stroke-opacity=".22"/><ellipse cx="1115" cy="690" rx="240" ry="58" fill="#00efb0" opacity=".13" filter="url(#glow)"/><g fill="none" stroke="#68fbd0" stroke-opacity=".12"><path d="M0 540q180-12 360 0t360 0 360 0 520 0"/><path d="M100 640q150-10 300 0t300 0 300 0 500 0"/><path d="M0 785q160-10 320 0t320 0 320 0 640 0"/></g>
+  <g id="subject" filter="url(#glow)">
+    <rect x="1010" y="185" width="230" height="352" rx="30" fill="url(#glass)" stroke="#70ffdb" stroke-width="3"/>
+    <rect x="1038" y="217" width="174" height="84" rx="14" fill="#071d2b" stroke="#31dcb4" stroke-opacity=".7" stroke-width="2"/>
+    <g fill="#a2ffe2"><circle cx="1065" cy="260" r="5"/><circle cx="1087" cy="260" r="5"/><circle cx="1109" cy="260" r="5"/><circle cx="1131" cy="260" r="5"/><circle cx="1153" cy="260" r="5"/><circle cx="1175" cy="260" r="5"/></g>
+    <g fill="#2de3b8" fill-opacity=".72" stroke="#a2ffe2" stroke-opacity=".65">
+      <rect x="1038" y="326" width="42" height="38" rx="10"/><rect x="1092" y="326" width="42" height="38" rx="10"/><rect x="1146" y="326" width="66" height="38" rx="10"/>
+      <rect x="1038" y="377" width="42" height="38" rx="10"/><rect x="1092" y="377" width="42" height="38" rx="10"/><rect x="1146" y="377" width="66" height="38" rx="10"/>
+      <rect x="1038" y="428" width="42" height="38" rx="10"/><rect x="1092" y="428" width="42" height="38" rx="10"/><rect x="1146" y="428" width="66" height="38" rx="10"/>
+      <rect x="1038" y="479" width="96" height="30" rx="10"/><rect x="1146" y="479" width="66" height="30" rx="10"/>
+    </g>
+    <g fill="none" stroke="#b6ffe8" stroke-width="2"><path d="M1321 237q43-43 82-8-4 49-64 44 14-24 47-34"/><path d="M1344 339q37-41 76-5-7 51-61 43 15-24 42-31"/><path d="M1328 422q27-29 54-3-7 36-42 31 10-17 30-22"/></g>
+    <path d="M1242 291q45-30 70-61M1242 392q40-23 74-53M1238 477q48-12 89-39" fill="none" stroke="#42f5c6" stroke-dasharray="4 10" stroke-width="2"/>
+    <ellipse cx="1125" cy="548" rx="170" ry="22" fill="none" stroke="#6bffda" stroke-width="2" opacity=".8"/>
+  </g>
+  <g opacity=".22" mask="url(#fade)" transform="translate(0 900) scale(1 -1)"><use href="#subject"/></g>
+</svg>

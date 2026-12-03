@@ -90,6 +90,7 @@ function CalculatorContent() {
     <AppShell
       title="Carbon Footprint Calculator"
       subtitle="Enter your daily activities to calculate your carbon footprint."
+      artwork="calculator"
     >
       <Panel>
         <Tabs defaultValue="transport">

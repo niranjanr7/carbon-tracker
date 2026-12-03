@@ -7,7 +7,48 @@ service cloud.firestore {
     match /users/{userId} {
       allow read, write: if request.auth != null
                          && request.auth.uid == userId;
+
+      match /{document=**} {
+        allow read, write: if request.auth != null
+                           && request.auth.uid == userId;
+      }
     }
 
+    match /leaderboard/{entryId} {
+      allow read: if request.auth != null;
+      allow create, update: if request.auth != null
+                            && get(/databases/$(database)/documents/users/$(request.auth.uid)/settings/account).data.leaderboardPublic == true
+                            && get(/databases/$(database)/documents/users/$(request.auth.uid)/settings/account).data.leaderboardPublicId == entryId
+                            && request.resource.data.keys().hasOnly([
+                              'displayName',
+                              'anonymous',
+                              'score',
+                              'weeklyKg',
+                              'monthlyKg',
+                              'allTimeKg',
+                              'streakDays',
+                              'badges',
+                              'updatedAt'
+                            ])
+                            && request.resource.data.displayName is string
+                            && request.resource.data.anonymous is bool
+                            && request.resource.data.score is number
+                            && request.resource.data.score >= 0
+                            && request.resource.data.score <= 100
+                            && request.resource.data.weeklyKg is number
+                            && request.resource.data.weeklyKg >= 0
+                            && request.resource.data.monthlyKg is number
+                            && request.resource.data.monthlyKg >= 0
+                            && request.resource.data.allTimeKg is number
+                            && request.resource.data.allTimeKg >= 0
+                            && request.resource.data.streakDays is number
+                            && request.resource.data.streakDays >= 0
+                            && request.resource.data.badges is number
+                            && request.resource.data.badges >= 0
+                            && request.resource.data.badges <= 5
+                            && request.resource.data.updatedAt is string;
+      allow delete: if request.auth != null
+                    && get(/databases/$(database)/documents/users/$(request.auth.uid)/settings/account).data.leaderboardPublicId == entryId;
+    }
   }
 }

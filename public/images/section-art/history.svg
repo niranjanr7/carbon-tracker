@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" role="img" aria-label="History: luminous timeline ribbon with clock rings and memory orbs">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#061528"/><stop offset=".58" stop-color="#0b3140"/><stop offset="1" stop-color="#15534c"/></linearGradient><linearGradient id="water" x2="0" y2="1"><stop stop-color="#103f43"/><stop offset=".45" stop-color="#092b38"/><stop offset="1" stop-color="#061525"/></linearGradient><linearGradient id="mount" x2="0" y2="1"><stop stop-color="#102f3c"/><stop offset="1" stop-color="#071a2a"/></linearGradient><radialGradient id="haze"><stop stop-color="#00f5b4" stop-opacity=".32"/><stop offset="1" stop-color="#00f5b4" stop-opacity="0"/></radialGradient><linearGradient id="reflection" x2="0" y2="1"><stop stop-color="#91ffe0" stop-opacity=".7"/><stop offset="1" stop-color="#00d9a1" stop-opacity="0"/></linearGradient><filter id="glow" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="9" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter><mask id="fade"><rect y="450" width="1600" height="450" fill="url(#reflection)"/></mask>
+  </defs>
+  <rect width="1600" height="900" fill="url(#sky)"/><ellipse cx="1120" cy="390" rx="440" ry="250" fill="url(#haze)"/>
+  <path d="M0 430 170 355l125 48 170-122 150 140 175-92 150 108 150-126 145 116 156-94 209 110v70H0Z" fill="#0b2535"/><path d="m0 445 205-66 141 49 164-76 169 89 161-65 145 57 178-86 159 84 247-61v70H0Z" fill="url(#mount)"/><rect y="450" width="1600" height="450" fill="url(#water)"/><path d="M0 474h1600" stroke="#52d9b4" stroke-opacity=".22"/><ellipse cx="1120" cy="700" rx="300" ry="65" fill="#00efb0" opacity=".13" filter="url(#glow)"/><g fill="none" stroke="#68fbd0" stroke-opacity=".13"><path d="M0 540q170-12 340 0t340 0 340 0 580 0"/><path d="M60 650q170-10 340 0t340 0 340 0 460 0"/><path d="M0 785q170-12 340 0t340 0 340 0 580 0"/></g>
+  <g id="subject" filter="url(#glow)">
+    <path d="M900 425c92-150 165-9 247-124s142-55 240-166" fill="none" stroke="#00f5b4" stroke-width="11" stroke-linecap="round" opacity=".28"/>
+    <path d="M900 425c92-150 165-9 247-124s142-55 240-166" fill="none" stroke="#8affda" stroke-width="3" stroke-linecap="round"/>
+    <g fill="#aaffea" stroke="#00dca4" stroke-width="3"><circle cx="900" cy="425" r="17"/><circle cx="1010" cy="319" r="13"/><circle cx="1147" cy="301" r="18"/><circle cx="1265" cy="222" r="14"/><circle cx="1387" cy="135" r="20"/></g>
+    <g fill="none" stroke="#7dffdc" stroke-width="3">
+      <circle cx="1010" cy="319" r="48"/><circle cx="1010" cy="319" r="57" stroke-opacity=".35"/>
+      <circle cx="1147" cy="301" r="67"/><circle cx="1147" cy="301" r="77" stroke-opacity=".34"/>
+      <path d="M1010 286v35l24 15M1147 254v48l31 20"/>
+      <path d="M1010 261v-10m0 136v-10m-48-58h-10m116 0h-10M1147 224v-12m0 178v-12m-67-77h-12m158 0h-12" stroke-opacity=".7"/>
+    </g>
+    <path d="M876 479q144 38 282-22t293-190" fill="none" stroke="#48ffd0" stroke-width="2" stroke-dasharray="3 12" opacity=".7"/>
+    <ellipse cx="1125" cy="503" rx="236" ry="25" fill="none" stroke="#6bffda" stroke-width="2"/>
+  </g>
+  <g opacity=".22" mask="url(#fade)" transform="translate(0 900) scale(1 -1)"><use href="#subject"/></g>
+</svg>

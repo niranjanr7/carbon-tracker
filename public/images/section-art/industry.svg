@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" role="img" aria-label="Industry: clean-energy factory with turbines and solar panels">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#061528"/><stop offset=".58" stop-color="#0b3140"/><stop offset="1" stop-color="#15534c"/></linearGradient><linearGradient id="water" x2="0" y2="1"><stop stop-color="#103f43"/><stop offset=".45" stop-color="#092b38"/><stop offset="1" stop-color="#061525"/></linearGradient><linearGradient id="mount" x2="0" y2="1"><stop stop-color="#102f3c"/><stop offset="1" stop-color="#071a2a"/></linearGradient><radialGradient id="haze"><stop stop-color="#00f5b4" stop-opacity=".3"/><stop offset="1" stop-color="#00f5b4" stop-opacity="0"/></radialGradient><linearGradient id="reflection" x2="0" y2="1"><stop stop-color="#91ffe0" stop-opacity=".7"/><stop offset="1" stop-color="#00d9a1" stop-opacity="0"/></linearGradient><filter id="glow" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="9" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter><mask id="fade"><rect y="450" width="1600" height="450" fill="url(#reflection)"/></mask>
+  </defs>
+  <rect width="1600" height="900" fill="url(#sky)"/><ellipse cx="1120" cy="390" rx="440" ry="250" fill="url(#haze)"/>
+  <path d="M0 430 170 355l125 48 170-122 150 140 175-92 150 108 150-126 145 116 156-94 209 110v70H0Z" fill="#0b2535"/><path d="m0 445 205-66 141 49 164-76 169 89 161-65 145 57 178-86 159 84 247-61v70H0Z" fill="url(#mount)"/><rect y="450" width="1600" height="450" fill="url(#water)"/><path d="M0 474h1600" stroke="#52d9b4" stroke-opacity=".22"/><ellipse cx="1120" cy="716" rx="330" ry="62" fill="#00efb0" opacity=".12" filter="url(#glow)"/><g fill="none" stroke="#68fbd0" stroke-opacity=".12"><path d="M0 540q170-12 340 0t340 0 340 0 580 0"/><path d="M60 650q170-10 340 0t340 0 340 0 460 0"/><path d="M0 785q170-12 340 0t340 0 340 0 580 0"/></g>
+  <g id="subject" filter="url(#glow)">
+    <path d="M937 374h122v-78l72-45 73 45v78h202v126H937Z" fill="#0a4243" stroke="#66ffd2" stroke-width="3"/>
+    <path d="M1059 374v-78l72-45 73 45v78m0 126V375" fill="none" stroke="#90ffe1" stroke-width="3"/>
+    <g fill="#53ffd0" opacity=".82"><rect x="972" y="403" width="30" height="39" rx="4"/><rect x="1020" y="403" width="30" height="39" rx="4"/><rect x="1093" y="402" width="29" height="42" rx="4"/><rect x="1142" y="402" width="29" height="42" rx="4"/><rect x="1200" y="402" width="27" height="42" rx="4"/><rect x="1250" y="402" width="27" height="42" rx="4"/></g>
+    <circle cx="1131" cy="326" r="34" fill="#00f5b4" fill-opacity=".25" stroke="#b1ffea" stroke-width="3"/><circle cx="1131" cy="326" r="17" fill="#8affda"/>
+    <path d="M1300 374V259h45V374m-44-73h45" fill="none" stroke="#70ffdb" stroke-width="6"/>
+    <g transform="translate(890 0)" stroke="#8affdf" stroke-width="3" fill="none"><path d="M80 400V211m0 0-46-48m46 48 53-39m-53 39 4 63"/><circle cx="80" cy="211" r="9"/></g>
+    <g transform="translate(1410 0)" stroke="#8affdf" stroke-width="3" fill="none"><path d="M50 418V262m0 0-37-39m37 39 44-31m-44 31 3 52"/><circle cx="50" cy="262" r="8"/></g>
+    <path d="m950 532 197-49 140 35-200 49Z" fill="#0c383d" stroke="#64ffd0" stroke-width="3"/>
+    <g stroke="#54eec6" stroke-width="2" opacity=".8"><path d="m984 521 196 37m-151-45 194 37m-126-46 194 37"/><path d="m1010 515-25 34m82-48-25 54m82-69-24 82m81-95-24 110"/></g>
+    <ellipse cx="1140" cy="554" rx="274" ry="20" fill="none" stroke="#6bffda" stroke-width="2"/>
+  </g>
+  <g opacity=".2" mask="url(#fade)" transform="translate(0 900) scale(1 -1)"><use href="#subject"/></g>
+</svg>

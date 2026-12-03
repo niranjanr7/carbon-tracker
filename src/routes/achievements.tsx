@@ -57,6 +57,7 @@ function Achievements() {
     <AppShell
       title="Your Achievements"
       subtitle="Keep going! You're making a difference."
+      artwork="achievements"
     >
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {list.map((a) => (

@@ -12,7 +12,11 @@ export const Route = createFileRoute("/analytics")({
 function Analytics() {
   const s = stats(useRecords());
   return (
-    <AppShell title="Emissions Analytics" subtitle="Last 6 months">
+    <AppShell
+      title="Emissions Analytics"
+      subtitle="Last 6 months"
+      artwork="analytics"
+    >
       <div className="grid gap-4 lg:grid-cols-2">
         <Panel title="Emission Breakdown">
           <Donut data={s.breakdown} total={s.total} />

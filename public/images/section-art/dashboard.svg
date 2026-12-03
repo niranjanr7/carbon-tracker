@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" role="img" aria-label="Dashboard: luminous holographic Earth over reflective water">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#061528"/><stop offset=".58" stop-color="#0b3140"/><stop offset="1" stop-color="#15534c"/></linearGradient>
+    <linearGradient id="water" x2="0" y2="1"><stop stop-color="#103f43"/><stop offset=".45" stop-color="#092b38"/><stop offset="1" stop-color="#061525"/></linearGradient>
+    <linearGradient id="mount" x2="0" y2="1"><stop stop-color="#102f3c"/><stop offset="1" stop-color="#071a2a"/></linearGradient>
+    <linearGradient id="globe" x2="1" y2="1"><stop stop-color="#42ffcb" stop-opacity=".18"/><stop offset="1" stop-color="#00b989" stop-opacity=".02"/></linearGradient>
+    <radialGradient id="haze"><stop stop-color="#00f5b4" stop-opacity=".34"/><stop offset="1" stop-color="#00f5b4" stop-opacity="0"/></radialGradient>
+    <linearGradient id="reflection" x2="0" y2="1"><stop stop-color="#91ffe0" stop-opacity=".7"/><stop offset="1" stop-color="#00d9a1" stop-opacity="0"/></linearGradient>
+    <filter id="glow" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="9" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <mask id="fade"><rect y="450" width="1600" height="450" fill="url(#reflection)"/></mask>
+  </defs>
+  <rect width="1600" height="900" fill="url(#sky)"/>
+  <ellipse cx="1120" cy="390" rx="440" ry="250" fill="url(#haze)"/>
+  <circle cx="1285" cy="290" r="95" fill="#70fbd1" opacity=".08"/>
+  <path d="M0 430 170 355l125 48 170-122 150 140 175-92 150 108 150-126 145 116 156-94 209 110v70H0Z" fill="#0b2535"/>
+  <path d="m0 445 205-66 141 49 164-76 169 89 161-65 145 57 178-86 159 84 247-61v70H0Z" fill="url(#mount)"/>
+  <rect y="450" width="1600" height="450" fill="url(#water)"/>
+  <path d="M0 474h1600" stroke="#52d9b4" stroke-opacity=".22"/>
+  <ellipse cx="1120" cy="690" rx="235" ry="62" fill="#00efb0" opacity=".13" filter="url(#glow)"/>
+  <g fill="none" stroke="#68fbd0" stroke-opacity=".13">
+    <path d="M0 530q150-12 300 0t300 0 300 0 300 0 400 0"/><path d="M80 610q130-9 260 0t260 0 260 0 260 0 400 0"/><path d="M0 770q180-12 360 0t360 0 360 0 520 0"/>
+  </g>
+  <g id="subject" filter="url(#glow)">
+    <circle cx="1115" cy="328" r="142" fill="url(#globe)" stroke="#47ffd0" stroke-width="2.5"/>
+    <g fill="none" stroke="#48f5c9" stroke-width="2" opacity=".82">
+      <ellipse cx="1115" cy="328" rx="65" ry="142"/><ellipse cx="1115" cy="328" rx="116" ry="142"/>
+      <path d="M975 328h280M991 270q124 50 248 0M991 386q124-50 248 0"/>
+      <path d="M1000 248q115 83 230 0M1000 408q115-83 230 0"/>
+      <ellipse cx="1115" cy="328" rx="210" ry="72" transform="rotate(-22 1115 328)"/>
+      <ellipse cx="1115" cy="328" rx="222" ry="84" transform="rotate(32 1115 328)"/>
+    </g>
+    <g fill="#baffea" stroke="#00dca4" stroke-width="2">
+      <circle cx="911" cy="257" r="8"/><circle cx="1326" cy="358" r="8"/><circle cx="1154" cy="102" r="7"/>
+      <circle cx="1018" cy="200" r="6"/><circle cx="1268" cy="488" r="6"/>
+    </g>
+    <g fill="none" stroke="#baffea" stroke-width="2"><path d="m911 257 12-9 12 9-12 9Z"/><circle cx="1326" cy="358" r="13"/><path d="m1154 90 12 7v14l-12 7-12-7V97Z"/></g>
+    <ellipse cx="1115" cy="505" rx="188" ry="27" fill="none" stroke="#00f5b4" stroke-width="2" opacity=".65"/>
+    <ellipse cx="1115" cy="505" rx="126" ry="17" fill="none" stroke="#8affda" stroke-width="1" opacity=".45"/>
+  </g>
+  <g opacity=".23" mask="url(#fade)" transform="translate(0 900) scale(1 -1)"><use href="#subject"/></g>
+  <g fill="#adffe8" opacity=".7"><circle cx="875" cy="151" r="2"/><circle cx="1380" cy="176" r="2"/><circle cx="1460" cy="322" r="1.5"/><circle cx="1020" cy="112" r="1.5"/></g>
+</svg>

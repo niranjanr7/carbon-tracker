@@ -13,6 +13,9 @@ Carbon Tracker is a web application designed to help users understand, monitor, 
 - **Achievements:** Track milestones and sustainability-related accomplishments.
 - **User Authentication:** Access login and registration pages.
 - **Reports:** View carbon footprint reports.
+- **Industry Reporting:** Store private facility reports and review emissions insights.
+- **Leaderboard:** Opt in to share a summarized score; your detailed records remain private.
+- **EcoBot Assistant:** Ask data-aware sustainability questions; an Anthropic key is optional.
 
 ## Technology Stack
 
@@ -82,19 +85,11 @@ bun install
 
 ### 4. Configure Firebase
 
-Create a root-level `.env.local` file with the Firebase web app settings:
+Set the Firebase web app settings in [`src/lib/firebase-config.ts`](./src/lib/firebase-config.ts).
+These client configuration values are not server secrets. Restrict the Firebase
+API key in Google Cloud Console and enable the required Firebase services.
 
-```env
-VITE_FIREBASE_API_KEY=your-api-key
-VITE_FIREBASE_AUTH_DOMAIN=your-project.firebaseapp.com
-VITE_FIREBASE_PROJECT_ID=your-project-id
-VITE_FIREBASE_STORAGE_BUCKET=your-storage-bucket
-VITE_FIREBASE_MESSAGING_SENDER_ID=your-sender-id
-VITE_FIREBASE_APP_ID=your-app-id
-VITE_FIREBASE_MEASUREMENT_ID=your-measurement-id
-```
-
-In Firebase Console, enable **Authentication → Email/Password** and create a database under **Firestore Database**. In Firestore **Rules**, publish the contents of [`firestore.rules`](./firestore.rules). The rules restrict each signed-in user to documents under their own UID.
+In Firebase Console, enable **Authentication → Email/Password** and create a database under **Firestore Database**. In Firestore **Rules**, publish the contents of [`firestore.rules`](./firestore.rules). Private account documents are restricted to their signed-in owner; signed-in users can read only the opt-in summarized leaderboard entries.
 
 The app syncs records, profile, and goals with Firestore across browsers and devices. On first sign-in from each browser, that browser's existing local data is merged into the signed-in account without overwriting records already in Firestore.
 
@@ -130,7 +125,7 @@ To generate a production build:
 bun run build
 ```
 
-The generated production files will typically be available in the `dist/` directory.
+The generated production files are written to `.output/`.
 
 ## Development
 
@@ -141,6 +136,33 @@ To stop the development server, press:
 ```text
 Ctrl + C
 ```
+
+## Industry, Leaderboard, and EcoBot
+
+Facility reports are stored in the signed-in user's `users/{uid}/facility_reports`
+Firestore subcollection. Publish the updated [`firestore.rules`](./firestore.rules)
+to enable account-owned reports and opt-in leaderboard summaries. The leaderboard
+shares a random public entry ID, display preference, and summarized emissions;
+it does not expose a user's detailed records.
+Scores are client-computed and intended for motivation, not audited contests.
+Assistant conversations are stored in the signed-in user's private Firestore
+subcollection and are not sent to Anthropic as chat history; each request only
+sends the current question and the summarized data context.
+
+EcoBot calls Anthropic only from a TanStack Start server function. Configure
+`ANTHROPIC_API_KEY` as a server-side environment secret before starting the app:
+
+```powershell
+$env:ANTHROPIC_API_KEY = "your-server-side-key"
+bun run dev
+```
+
+For Cloudflare deployments, configure it as a Worker secret with
+`wrangler secret put ANTHROPIC_API_KEY`. Never use a `VITE_`-prefixed name for
+this key. If the key is not configured, EcoBot uses a rule-based response based
+on the user's data; if the provider is unavailable, the UI shows an explicit
+fallback. The built-in in-memory request limit is per Worker instance, so use a
+shared rate limiter for production traffic.
 
 ## License
 

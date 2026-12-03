@@ -24,7 +24,11 @@ function HistoryPage() {
   );
   const pages = Math.max(1, Math.ceil(rows.length / PER));
   return (
-    <AppShell title="Carbon Records" subtitle="Your daily emission history">
+    <AppShell
+      title="Carbon Records"
+      subtitle="Your daily emission history"
+      artwork="history"
+    >
       <Panel>
         <div className="mb-4 flex flex-wrap gap-3">
           <Input

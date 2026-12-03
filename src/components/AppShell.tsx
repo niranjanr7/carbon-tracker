@@ -13,8 +13,12 @@ import {
   LogOut,
   Leaf,
   Menu,
+  Factory,
+  Sparkles,
+  Sun,
+  Moon,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { signOut } from "firebase/auth";
 import { toast } from "sonner";
 import { auth } from "@/lib/firebase";
@@ -29,8 +33,25 @@ const nav = [
   { to: "/goals", label: "Goals", icon: Target },
   { to: "/achievements", label: "Achievements", icon: Trophy },
   { to: "/reports", label: "Reports", icon: FileText },
+  { to: "/industry", label: "Industry", icon: Factory },
+  { to: "/leaderboard", label: "Leaderboard", icon: Trophy },
+  { to: "/assistant", label: "AI Assistant", icon: Sparkles },
   { to: "/profile", label: "Profile", icon: User },
 ] as const;
+
+type SectionArtwork =
+  | "dashboard"
+  | "calculator"
+  | "history"
+  | "analytics"
+  | "recommendations"
+  | "goals"
+  | "achievements"
+  | "reports"
+  | "profile"
+  | "industry"
+  | "leaderboard"
+  | "assistant";
 
 export function Logo({ light }: { light?: boolean }) {
   return (
@@ -45,15 +66,17 @@ export function Logo({ light }: { light?: boolean }) {
 export function AppShell({
   title,
   subtitle,
+  artwork,
   children,
 }: {
   title: string;
   subtitle?: string;
+  artwork: SectionArtwork;
   children: ReactNode;
 }) {
   return (
     <RequireAuth>
-      <AppShellContent title={title} subtitle={subtitle}>
+      <AppShellContent title={title} subtitle={subtitle} artwork={artwork}>
         {children}
       </AppShellContent>
     </RequireAuth>
@@ -63,10 +86,12 @@ export function AppShell({
 function AppShellContent({
   title,
   subtitle,
+  artwork,
   children,
 }: {
   title: string;
   subtitle: string | undefined;
+  artwork: SectionArtwork;
   children: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
@@ -121,24 +146,77 @@ function AppShellContent({
         />
       )}
       <main className="min-w-0 flex-1 p-4 md:p-8">
-        <div className="mb-6 flex items-start gap-3">
-          <button
-            className="rounded-md border bg-card p-2 md:hidden"
-            onClick={() => setOpen(true)}
-            aria-label="Menu"
-          >
-            <Menu className="h-5 w-5" />
-          </button>
-          <div>
-            <h1 className="font-display text-2xl font-bold">{title}</h1>
-            {subtitle && (
-              <p className="text-sm text-muted-foreground">{subtitle}</p>
-            )}
+        <header className="relative mb-6 overflow-hidden rounded-3xl bg-gradient-to-br from-[#062d1f] via-[#064c3d] to-[#08755d] text-white shadow-soft">
+          <div className="relative z-10 flex items-start gap-3 p-5 pr-16 sm:absolute sm:inset-y-0 sm:left-0 sm:w-[62%] sm:items-center sm:p-8 sm:pr-20">
+            <button
+              className="shrink-0 rounded-lg border border-white/20 bg-white/10 p-2 text-white transition-colors hover:bg-white/20 md:hidden"
+              onClick={() => setOpen(true)}
+              aria-label="Menu"
+            >
+              <Menu className="h-5 w-5" />
+            </button>
+            <div className="min-w-0">
+              <p className="mb-1 text-[10px] font-semibold uppercase tracking-[0.24em] text-emerald-100/75">
+                Carbon footprint tracker
+              </p>
+              <h1 className="font-display text-2xl font-bold leading-tight sm:text-3xl">
+                {title}
+              </h1>
+              {subtitle && (
+                <p className="mt-1 text-sm text-emerald-50/80">{subtitle}</p>
+              )}
+            </div>
           </div>
-        </div>
+          <ThemeToggle className="absolute right-4 top-4 z-20 border-white/20 bg-white/10 text-white hover:bg-white/20 hover:text-white" />
+          <div className="relative ml-auto aspect-video w-full overflow-hidden sm:h-56 sm:w-[44%] sm:aspect-auto">
+            <img
+              src={`/images/section-art/${artwork}.svg`}
+              alt=""
+              className="h-full w-full object-cover object-[72%_center]"
+              loading="eager"
+            />
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 bg-gradient-to-r from-[#062d1f] via-[#062d1f]/35 to-transparent"
+            />
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 bg-gradient-to-t from-[#062d1f]/30 to-transparent sm:hidden"
+            />
+          </div>
+        </header>
         {children}
       </main>
     </div>
+  );
+}
+
+function ThemeToggle({ className = "" }: { className?: string }) {
+  const [dark, setDark] = useState(false);
+
+  useEffect(() => {
+    const saved = localStorage.getItem("carbontracker.theme") === "dark";
+    setDark(saved);
+    document.documentElement.classList.toggle("dark", saved);
+  }, []);
+
+  const toggle = () => {
+    const next = !dark;
+    setDark(next);
+    localStorage.setItem("carbontracker.theme", next ? "dark" : "light");
+    document.documentElement.classList.toggle("dark", next);
+  };
+
+  return (
+    <button
+      type="button"
+      className={`rounded-full border bg-card p-2 text-muted-foreground transition-colors hover:text-foreground ${className}`}
+      aria-label={`Switch to ${dark ? "light" : "dark"} theme`}
+      title={`Switch to ${dark ? "light" : "dark"} theme`}
+      onClick={toggle}
+    >
+      {dark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+    </button>
   );
 }
 

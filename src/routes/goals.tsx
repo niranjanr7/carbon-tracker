@@ -103,6 +103,7 @@ function Goals() {
     <AppShell
       title="Carbon Goals & Eco Score"
       subtitle="Set a monthly per-person target and celebrate your progress."
+      artwork="goals"
     >
       <div className="grid gap-4 lg:grid-cols-3">
         <Panel className="space-y-5 lg:col-span-2">

@@ -18,8 +18,51 @@ const settingsDocument = (uid: string) =>
   doc(userDocument(uid), "settings", "account");
 const recordsCollection = (uid: string) =>
   collection(userDocument(uid), "records");
+const facilityReportsCollection = (uid: string) =>
+  collection(userDocument(uid), "facility_reports");
+const assistantConversationsCollection = (uid: string) =>
+  collection(userDocument(uid), "assistant_conversations");
+const leaderboardCollection = () => collection(db, "leaderboard");
 const recordDocument = (uid: string, recordId: string) =>
   doc(recordsCollection(uid), recordId);
+
+export type FacilityReport = {
+  id: string;
+  facilityName: string;
+  sector: string;
+  period: string;
+  emissionsKg: number;
+  electricityKwh: number;
+  productionTonnes: number;
+  intensity: number;
+  createdAt: string;
+};
+
+export type LeaderboardEntry = {
+  id: string;
+  displayName: string;
+  anonymous: boolean;
+  score: number;
+  weeklyKg: number;
+  monthlyKg: number;
+  allTimeKg: number;
+  streakDays: number;
+  badges: number;
+  updatedAt: string;
+};
+
+export type AssistantMessage = {
+  id: string;
+  role: "user" | "assistant";
+  text: string;
+};
+
+export type AssistantConversation = {
+  id: string;
+  title: string;
+  messages: AssistantMessage[];
+  updatedAt: string;
+};
 
 function isProfile(value: unknown): value is User {
   return (
@@ -48,12 +91,103 @@ export function watchRecords(
   );
 }
 
+export function watchFacilityReports(
+  uid: string,
+  onReports: (reports: FacilityReport[]) => void,
+  onError: (error: Error) => void,
+) {
+  return onSnapshot(
+    query(facilityReportsCollection(uid), orderBy("period", "desc")),
+    (snapshot) =>
+      onReports(
+        snapshot.docs.map(
+          (report) => ({ ...report.data(), id: report.id }) as FacilityReport,
+        ),
+      ),
+    onError,
+  );
+}
+
+export async function saveFacilityReport(uid: string, report: FacilityReport) {
+  await setDoc(doc(facilityReportsCollection(uid), report.id), report);
+}
+
+export async function deleteFacilityReport(uid: string, reportId: string) {
+  await deleteDoc(doc(facilityReportsCollection(uid), reportId));
+}
+
+export function watchLeaderboard(
+  onEntries: (entries: LeaderboardEntry[]) => void,
+  onError: (error: Error) => void,
+) {
+  return onSnapshot(
+    query(leaderboardCollection(), orderBy("score", "desc")),
+    (snapshot) =>
+      onEntries(
+        snapshot.docs.map(
+          (entry) => ({ ...entry.data(), id: entry.id }) as LeaderboardEntry,
+        ),
+      ),
+    onError,
+  );
+}
+
+export async function publishLeaderboardEntry(entry: LeaderboardEntry) {
+  const { id, ...publicData } = entry;
+  await setDoc(doc(leaderboardCollection(), id), publicData);
+}
+
+export async function removeLeaderboardEntry(id: string) {
+  await deleteDoc(doc(leaderboardCollection(), id));
+}
+
+export function watchAssistantConversations(
+  uid: string,
+  onConversations: (conversations: AssistantConversation[]) => void,
+  onError: (error: Error) => void,
+) {
+  return onSnapshot(
+    query(assistantConversationsCollection(uid), orderBy("updatedAt", "desc")),
+    (snapshot) =>
+      onConversations(
+        snapshot.docs.map(
+          (conversation) =>
+            ({
+              ...conversation.data(),
+              id: conversation.id,
+            }) as AssistantConversation,
+        ),
+      ),
+    onError,
+  );
+}
+
+export async function saveAssistantConversation(
+  uid: string,
+  conversation: AssistantConversation,
+) {
+  await setDoc(
+    doc(assistantConversationsCollection(uid), conversation.id),
+    conversation,
+  );
+}
+
+export async function deleteAssistantConversation(
+  uid: string,
+  conversationId: string,
+) {
+  await deleteDoc(doc(assistantConversationsCollection(uid), conversationId));
+}
+
 export function watchAccount(
   uid: string,
   onAccount: (account: {
     profile?: User;
     goal?: number;
     monthlyGoal?: number;
+    leaderboardPublic?: boolean;
+    leaderboardAnonymous?: boolean;
+    leaderboardPublicId?: string;
   }) => void,
   onError: (error: Error) => void,
 ) {
@@ -66,6 +200,15 @@ export function watchAccount(
         ...(typeof data["goal"] === "number" ? { goal: data["goal"] } : {}),
         ...(typeof data["monthlyGoal"] === "number"
           ? { monthlyGoal: data["monthlyGoal"] }
+          : {}),
+        ...(typeof data["leaderboardPublic"] === "boolean"
+          ? { leaderboardPublic: data["leaderboardPublic"] }
+          : {}),
+        ...(typeof data["leaderboardAnonymous"] === "boolean"
+          ? { leaderboardAnonymous: data["leaderboardAnonymous"] }
+          : {}),
+        ...(typeof data["leaderboardPublicId"] === "string"
+          ? { leaderboardPublicId: data["leaderboardPublicId"] }
           : {}),
       });
     },
@@ -83,7 +226,14 @@ export async function deleteCloudRecord(uid: string, recordId: string) {
 
 export async function saveCloudAccount(
   uid: string,
-  updates: { profile?: User; goal?: number; monthlyGoal?: number },
+  updates: {
+    profile?: User;
+    goal?: number;
+    monthlyGoal?: number;
+    leaderboardPublic?: boolean;
+    leaderboardAnonymous?: boolean;
+    leaderboardPublicId?: string | null;
+  },
 ) {
   await setDoc(settingsDocument(uid), updates, { merge: true });
 }

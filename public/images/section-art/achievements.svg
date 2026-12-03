@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" role="img" aria-label="Achievements: holographic trophy and emerald medal above a water rock">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#061528"/><stop offset=".58" stop-color="#0b3140"/><stop offset="1" stop-color="#15534c"/></linearGradient><linearGradient id="water" x2="0" y2="1"><stop stop-color="#103f43"/><stop offset=".45" stop-color="#092b38"/><stop offset="1" stop-color="#061525"/></linearGradient><linearGradient id="mount" x2="0" y2="1"><stop stop-color="#102f3c"/><stop offset="1" stop-color="#071a2a"/></linearGradient><linearGradient id="gold" x2="0" y2="1"><stop stop-color="#fff5aa"/><stop offset=".5" stop-color="#baff9b"/><stop offset="1" stop-color="#00ce9a"/></linearGradient><radialGradient id="haze"><stop stop-color="#63ffb7" stop-opacity=".34"/><stop offset="1" stop-color="#00f5b4" stop-opacity="0"/></radialGradient><linearGradient id="reflection" x2="0" y2="1"><stop stop-color="#91ffe0" stop-opacity=".7"/><stop offset="1" stop-color="#00d9a1" stop-opacity="0"/></linearGradient><filter id="glow" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="9" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter><mask id="fade"><rect y="450" width="1600" height="450" fill="url(#reflection)"/></mask>
+  </defs>
+  <rect width="1600" height="900" fill="url(#sky)"/><ellipse cx="1120" cy="390" rx="440" ry="250" fill="url(#haze)"/>
+  <path d="M0 430 170 355l125 48 170-122 150 140 175-92 150 108 150-126 145 116 156-94 209 110v70H0Z" fill="#0b2535"/><path d="m0 445 205-66 141 49 164-76 169 89 161-65 145 57 178-86 159 84 247-61v70H0Z" fill="url(#mount)"/><rect y="450" width="1600" height="450" fill="url(#water)"/><path d="M0 474h1600" stroke="#52d9b4" stroke-opacity=".22"/><ellipse cx="1115" cy="700" rx="270" ry="58" fill="#d0ff81" opacity=".12" filter="url(#glow)"/><g fill="none" stroke="#68fbd0" stroke-opacity=".12"><path d="M0 540q170-12 340 0t340 0 340 0 580 0"/><path d="M60 650q170-10 340 0t340 0 340 0 460 0"/><path d="M0 785q170-12 340 0t340 0 340 0 580 0"/></g>
+  <g id="subject" filter="url(#glow)">
+    <path d="M1015 193h179v129c0 76-39 119-90 119s-89-43-89-119Z" fill="url(#gold)" fill-opacity=".2" stroke="#e5ff9b" stroke-width="4"/>
+    <path d="M1018 219h-64v40c0 53 27 79 75 78m162-118h64v40c0 53-27 79-75 78" fill="none" stroke="#aaffb5" stroke-width="8"/>
+    <path d="M1104 439v55m-70 0h140m-118 20h96m-77 20h58" fill="none" stroke="#c8ff9c" stroke-width="10" stroke-linecap="round"/>
+    <path d="m1080 247 22 46 51 7-37 36 9 51-45-24-45 24 9-51-37-36 51-7Z" fill="#d8ff9a" fill-opacity=".82"/>
+    <circle cx="1290" cy="331" r="73" fill="url(#gold)" fill-opacity=".2" stroke="#c9ff9d" stroke-width="4"/><circle cx="1290" cy="331" r="53" fill="none" stroke="#e3ffad" stroke-width="2"/><path d="m1262 337 18 18 40-48" fill="none" stroke="#c8ff9d" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="m1252 393-19 85 57-31 57 31-20-85" fill="#00dca4" fill-opacity=".28" stroke="#7bffcc" stroke-width="3"/>
+    <g fill="#d8ffc0"><path d="m930 218 6 15 16 1-12 10 4 16-14-9-14 9 4-16-12-10 16-1Z"/><circle cx="1357" cy="211" r="5"/><circle cx="957" cy="365" r="4"/><circle cx="1380" cy="402" r="5"/></g>
+    <path d="M940 550q172 25 350 0" fill="none" stroke="#adffcb" stroke-width="3" opacity=".7"/>
+  </g>
+  <g opacity=".2" mask="url(#fade)" transform="translate(0 900) scale(1 -1)"><use href="#subject"/></g>
+</svg>
