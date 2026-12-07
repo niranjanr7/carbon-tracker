@@ -26,6 +26,12 @@ const { documents, firestore } = vi.hoisted(() => {
     onSnapshot: vi.fn(),
     orderBy: vi.fn(),
     query: vi.fn((ref: unknown) => ref),
+    updateDoc: vi.fn(
+      async (ref: { path: string }, value: Record<string, unknown>) => {
+        documents.set(ref.path, { ...documents.get(ref.path), ...value });
+      },
+    ),
+    where: vi.fn(),
     setDoc: vi.fn(
       async (
         ref: { path: string },
@@ -39,13 +45,19 @@ const { documents, firestore } = vi.hoisted(() => {
       },
     ),
     writeBatch: vi.fn(() => {
-      const writes: Array<{ path: string; value: Record<string, unknown> }> =
-        [];
+      const writes: Array<{
+        path: string;
+        value?: Record<string, unknown>;
+      }> = [];
       return {
         set: (ref: { path: string }, value: Record<string, unknown>) =>
           writes.push({ path: ref.path, value }),
+        delete: (ref: { path: string }) => writes.push({ path: ref.path }),
         commit: async () => {
-          for (const write of writes) documents.set(write.path, write.value);
+          for (const write of writes) {
+            if (write.value) documents.set(write.path, write.value);
+            else documents.delete(write.path);
+          }
         },
       };
     }),
@@ -56,7 +68,13 @@ const { documents, firestore } = vi.hoisted(() => {
 vi.mock("@/lib/firebase", () => ({ db: { path: "" } }));
 vi.mock("firebase/firestore", () => firestore);
 
-import { migrateLocalAccountToCloud } from "@/lib/cloud-data";
+import {
+  acceptFriendRequest,
+  migrateLocalAccountToCloud,
+  publishLeaderboardEntry,
+  removeLeaderboardEntry,
+  requestFriend,
+} from "@/lib/cloud-data";
 
 describe("migrateLocalAccountToCloud", () => {
   beforeEach(() => {
@@ -170,6 +188,70 @@ describe("migrateLocalAccountToCloud", () => {
     );
     expect(documents.get("/users/user-1/records/record-2")?.["transport"]).toBe(
       5,
+    );
+  });
+
+  it("creates friend requests with a stable ID regardless of who sends first", async () => {
+    await requestFriend("user-b", "user-a");
+
+    expect(documents.get("/friendships/user-a_user-b")).toMatchObject({
+      memberIds: ["user-a", "user-b"],
+      requesterId: "user-b",
+      recipientId: "user-a",
+      status: "pending",
+    });
+  });
+
+  it("accepts an incoming friend request", async () => {
+    documents.set("/friendships/user-a_user-b", {
+      memberIds: ["user-a", "user-b"],
+      requesterId: "user-a",
+      recipientId: "user-b",
+      status: "pending",
+    });
+
+    await acceptFriendRequest("user-a_user-b");
+
+    expect(documents.get("/friendships/user-a_user-b")?.["status"]).toBe(
+      "accepted",
+    );
+    expect(documents.get("/friendships/user-a_user-b")?.["acceptedAt"]).toEqual(
+      expect.any(String),
+    );
+  });
+
+  it("publishes and removes the friend summary with the public entry", async () => {
+    const entry = {
+      id: "public-entry",
+      displayName: "User One",
+      anonymous: false,
+      score: 80,
+      weeklyKg: 3,
+      monthlyKg: 10,
+      allTimeKg: 20,
+      streakDays: 2,
+      badges: 1,
+      updatedAt: "2026-12-07T00:00:00.000Z",
+    };
+
+    await publishLeaderboardEntry("user-1", entry);
+
+    expect(documents.get("/leaderboard/public-entry")).toMatchObject({
+      displayName: "User One",
+      score: 80,
+    });
+    expect(
+      documents.get("/users/user-1/friendLeaderboard/summary"),
+    ).toMatchObject({
+      displayName: "User One",
+      score: 80,
+    });
+
+    await removeLeaderboardEntry("user-1", "public-entry");
+
+    expect(documents.has("/leaderboard/public-entry")).toBe(false);
+    expect(documents.has("/users/user-1/friendLeaderboard/summary")).toBe(
+      false,
     );
   });
 });

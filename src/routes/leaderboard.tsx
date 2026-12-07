@@ -15,13 +15,20 @@ import {
 } from "recharts";
 import { AppShell, Panel } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { auth } from "@/lib/firebase";
 import { useRecords } from "@/lib/carbon";
 import {
+  acceptFriendRequest,
   publishLeaderboardEntry,
+  removeFriendship,
+  requestFriend,
   saveCloudAccount,
   watchAccount,
+  watchFriendships,
+  watchFriendLeaderboard,
   watchLeaderboard,
+  type Friendship,
   type LeaderboardEntry,
 } from "@/lib/cloud-data";
 import { createLeaderboardEntry, scoreForPeriod } from "@/lib/leaderboard";
@@ -48,13 +55,26 @@ const medals = ["#d9a51b", "#9aa7ad", "#b96b3d"];
 function Leaderboard() {
   const records = useRecords();
   const [entries, setEntries] = useState<LeaderboardEntry[]>([]);
+  const [friendships, setFriendships] = useState<Friendship[]>([]);
+  const [friendEntries, setFriendEntries] = useState<LeaderboardEntry[]>([]);
   const [publicOptIn, setPublicOptIn] = useState(false);
   const [anonymous, setAnonymous] = useState(false);
   const [period, setPeriod] = useState<Period>("month");
   const [boardType, setBoardType] = useState<BoardType>("Individuals");
   const [remaining, setRemaining] = useState("");
+  const [friendCode, setFriendCode] = useState("");
+  const [friendRequestBusy, setFriendRequestBusy] = useState(false);
   const uid = auth.currentUser?.uid;
   const [publicId, setPublicId] = useState<string | null>(null);
+  const friendUids = useMemo(
+    () =>
+      friendships
+        .filter((friendship) => friendship.status === "accepted")
+        .flatMap((friendship) =>
+          friendship.memberIds.filter((memberId) => memberId !== uid),
+        ),
+    [friendships, uid],
+  );
 
   useEffect(() => {
     if (!uid) return;
@@ -71,6 +91,7 @@ function Leaderboard() {
               await saveCloudAccount(uid, { leaderboardPublicId: entryId });
             }
             await publishLeaderboardEntry(
+              uid,
               createLeaderboardEntry(
                 entryId,
                 account.leaderboardAnonymous
@@ -103,6 +124,23 @@ function Leaderboard() {
       stopLeaderboard();
     };
   }, [records, uid]);
+
+  useEffect(() => {
+    if (!uid) return;
+    return watchFriendships(uid, setFriendships, (error) =>
+      toast.error(`Unable to load friend connections: ${error.message}`),
+    );
+  }, [uid]);
+
+  useEffect(() => {
+    if (!uid) {
+      setFriendEntries([]);
+      return;
+    }
+    return watchFriendLeaderboard(friendUids, setFriendEntries, (error) =>
+      toast.error(`Unable to load friends' rankings: ${error.message}`),
+    );
+  }, [friendUids, uid]);
 
   useEffect(() => {
     const updateCountdown = () => {
@@ -149,11 +187,52 @@ function Leaderboard() {
   const myEntry = publicId
     ? entries.find((entry) => entry.id === publicId)
     : undefined;
+  const friendsRanked = useMemo(() => {
+    const friends = friendEntries.map((entry) => ({
+      ...entry,
+      periodScore: scoreForPeriod(entry, period),
+    }));
+    if (uid && friendUids.length > 0 && publicOptIn && myEntry) {
+      friends.push({
+        ...myEntry,
+        id: uid,
+        periodScore: scoreForPeriod(myEntry, period),
+      });
+    }
+    return friends.sort(
+      (a, b) =>
+        b.periodScore - a.periodScore ||
+        (period === "week"
+          ? a.weeklyKg - b.weeklyKg
+          : period === "month"
+            ? a.monthlyKg - b.monthlyKg
+            : a.allTimeKg - b.allTimeKg),
+    );
+  }, [friendEntries, friendUids.length, myEntry, period, publicOptIn, uid]);
+  const incomingRequests = friendships.filter(
+    (friendship) =>
+      friendship.status === "pending" && friendship.recipientId === uid,
+  );
+  const outgoingRequests = friendships.filter(
+    (friendship) =>
+      friendship.status === "pending" && friendship.requesterId === uid,
+  );
   const nextRank = myRank > 1 ? ranked[myRank - 2] : undefined;
   const rankGap =
     nextRank && myEntry
       ? Math.max(0, nextRank.periodScore - scoreForPeriod(myEntry, period))
       : 0;
+  const displayedRank =
+    boardType === "Friends"
+      ? uid
+        ? friendsRanked.findIndex((entry) => entry.id === uid) + 1
+        : 0
+      : myRank;
+  const displayedRankGap =
+    boardType === "Friends" && displayedRank > 1
+      ? friendsRanked[displayedRank - 2].periodScore -
+        friendsRanked[displayedRank - 1].periodScore
+      : rankGap;
   const chartData = useMemo(() => {
     const totals = new Map<string, number>();
     for (const record of records) {
@@ -258,14 +337,20 @@ function Leaderboard() {
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <p className="text-sm font-semibold text-primary">
-              {myRank ? `You are #${myRank}` : "Your rank is private"}
+              {displayedRank
+                ? `You are #${displayedRank}`
+                : boardType === "Friends"
+                  ? "You are not ranked with friends"
+                  : "Your rank is private"}
             </p>
             <p className="text-sm text-muted-foreground">
-              {myRank
-                ? myRank === 1
+              {displayedRank
+                ? displayedRank === 1
                   ? "You're at the top of the board!"
-                  : `${rankGap} points from the next rank`
-                : "Opt in to share a summarized score and join the rankings."}
+                  : `${displayedRankGap} points from the next rank`
+                : boardType === "Friends"
+                  ? "Connect with friends and opt in to appear on their board."
+                  : "Opt in to share a summarized score and join the rankings."}
             </p>
           </div>
           <div className="flex gap-2">
@@ -381,18 +466,279 @@ function Leaderboard() {
             </>
           )}
         </>
-      ) : (
+      ) : boardType === "Industries" ? (
         <Panel className="mb-4 flex min-h-48 flex-col items-center justify-center text-center">
           <Users className="mb-3 h-9 w-9 text-primary" />
           <h2 className="font-semibold">
-            {boardType} rankings are not available yet
+            Industry rankings are not available yet
           </h2>
           <p className="mt-1 max-w-lg text-sm text-muted-foreground">
-            {boardType === "Industries"
-              ? "Facility reports are private to each account; organization-wide rankings need a verified shared reporting workspace."
-              : "Friend connections are not configured. Individual public rankings are available when users opt in."}
+            Facility reports are private to each account; organization-wide
+            rankings need a verified shared reporting workspace.
           </p>
         </Panel>
+      ) : (
+        <div className="space-y-4">
+          <Panel title="Connect with friends">
+            <p className="mb-4 text-sm text-muted-foreground">
+              Share your friend code, which is your Firebase user ID. Friend
+              requests must be accepted before rankings are shared.
+            </p>
+            <div className="mb-4 flex flex-wrap items-center gap-2">
+              <code className="min-w-0 flex-1 break-all rounded-md bg-muted px-3 py-2 text-sm">
+                {uid ?? "Sign in to get your friend code"}
+              </code>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={!uid}
+                onClick={async () => {
+                  if (!uid) return;
+                  try {
+                    await navigator.clipboard.writeText(uid);
+                    toast.success("Friend code copied.");
+                  } catch (error) {
+                    toast.error(
+                      error instanceof Error
+                        ? `Unable to copy friend code: ${error.message}`
+                        : "Unable to copy friend code.",
+                    );
+                  }
+                }}
+              >
+                Copy friend code
+              </Button>
+            </div>
+            <form
+              className="flex flex-col gap-2 sm:flex-row"
+              onSubmit={async (event) => {
+                event.preventDefault();
+                if (!uid) return;
+                const recipientUid = friendCode.trim();
+                if (!recipientUid) return;
+                if (recipientUid === uid) {
+                  toast.error("You cannot add yourself as a friend.");
+                  return;
+                }
+                setFriendRequestBusy(true);
+                try {
+                  await requestFriend(uid, recipientUid);
+                  setFriendCode("");
+                  toast.success("Friend request sent.");
+                } catch (error) {
+                  toast.error(
+                    error instanceof Error
+                      ? `Unable to send friend request: ${error.message}`
+                      : "Unable to send friend request.",
+                  );
+                } finally {
+                  setFriendRequestBusy(false);
+                }
+              }}
+            >
+              <Input
+                aria-label="Friend code or Firebase user ID"
+                autoComplete="off"
+                placeholder="Friend code or Firebase user ID"
+                value={friendCode}
+                onChange={(event) => setFriendCode(event.target.value)}
+                disabled={!uid || friendRequestBusy}
+              />
+              <Button
+                type="submit"
+                disabled={!uid || friendRequestBusy || !friendCode.trim()}
+              >
+                Send request
+              </Button>
+            </form>
+          </Panel>
+
+          {(incomingRequests.length > 0 || outgoingRequests.length > 0) && (
+            <Panel title="Friend requests">
+              <div className="space-y-3">
+                {incomingRequests.map((friendship) => (
+                  <div
+                    key={friendship.id}
+                    className="flex flex-wrap items-center justify-between gap-2"
+                  >
+                    <p className="text-sm">
+                      Request from{" "}
+                      <code>{friendship.requesterId.slice(-8)}</code>
+                    </p>
+                    <div className="flex gap-2">
+                      <Button
+                        size="sm"
+                        onClick={async () => {
+                          try {
+                            await acceptFriendRequest(friendship.id);
+                            toast.success("Friend request accepted.");
+                          } catch (error) {
+                            toast.error(
+                              error instanceof Error
+                                ? `Unable to accept request: ${error.message}`
+                                : "Unable to accept friend request.",
+                            );
+                          }
+                        }}
+                      >
+                        Accept
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={async () => {
+                          try {
+                            await removeFriendship(friendship.id);
+                          } catch (error) {
+                            toast.error(
+                              error instanceof Error
+                                ? `Unable to decline request: ${error.message}`
+                                : "Unable to decline friend request.",
+                            );
+                          }
+                        }}
+                      >
+                        Decline
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+                {outgoingRequests.map((friendship) => (
+                  <div
+                    key={friendship.id}
+                    className="flex flex-wrap items-center justify-between gap-2"
+                  >
+                    <p className="text-sm">
+                      Waiting for{" "}
+                      <code>{friendship.recipientId.slice(-8)}</code>
+                    </p>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={async () => {
+                        try {
+                          await removeFriendship(friendship.id);
+                        } catch (error) {
+                          toast.error(
+                            error instanceof Error
+                              ? `Unable to cancel request: ${error.message}`
+                              : "Unable to cancel friend request.",
+                          );
+                        }
+                      }}
+                    >
+                      Cancel
+                    </Button>
+                  </div>
+                ))}
+              </div>
+            </Panel>
+          )}
+
+          {friendUids.length > 0 && (
+            <Panel title="Connected friends">
+              <div className="space-y-3">
+                {friendUids.map((friendUid) => {
+                  const friendship = friendships.find(
+                    (item) =>
+                      item.status === "accepted" &&
+                      item.memberIds.includes(friendUid),
+                  );
+                  if (!friendship) return null;
+                  return (
+                    <div
+                      key={friendship.id}
+                      className="flex flex-wrap items-center justify-between gap-2"
+                    >
+                      <p className="text-sm">
+                        Friend <code>{friendUid.slice(-8)}</code>
+                      </p>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={async () => {
+                          try {
+                            await removeFriendship(friendship.id);
+                            toast.success("Friend connection removed.");
+                          } catch (error) {
+                            toast.error(
+                              error instanceof Error
+                                ? `Unable to remove friend: ${error.message}`
+                                : "Unable to remove friend connection.",
+                            );
+                          }
+                        }}
+                      >
+                        Remove
+                      </Button>
+                    </div>
+                  );
+                })}
+              </div>
+            </Panel>
+          )}
+
+          <Panel title="Friends rankings">
+            {friendUids.length === 0 ? (
+              <div className="py-6 text-center">
+                <Users className="mx-auto mb-3 h-9 w-9 text-primary" />
+                <p className="font-medium">No friends connected yet</p>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Share your friend code or enter a friend’s Firebase user ID.
+                </p>
+              </div>
+            ) : friendsRanked.length === 0 ? (
+              <p className="py-6 text-center text-sm text-muted-foreground">
+                Your friends’ rankings appear here when they opt in to public
+                rankings from Profile.
+              </p>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[560px] text-left text-sm">
+                  <thead className="border-b text-xs text-muted-foreground">
+                    <tr>
+                      <th className="py-3">Rank</th>
+                      <th>Name</th>
+                      <th>Eco score</th>
+                      <th>Total CO₂e</th>
+                      <th>Streak</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y">
+                    {friendsRanked.map((entry, index) => {
+                      const current = entry.id === uid;
+                      return (
+                        <tr
+                          key={entry.id}
+                          className={current ? "bg-secondary/70" : ""}
+                        >
+                          <td className="py-3 font-semibold">{index + 1}</td>
+                          <td>
+                            {current
+                              ? "You"
+                              : entry.anonymous
+                                ? "Anonymous eco warrior"
+                                : entry.displayName}
+                            {current && (
+                              <span className="ml-2 rounded-full bg-primary/10 px-2 py-0.5 text-[10px] text-primary">
+                                YOU
+                              </span>
+                            )}
+                          </td>
+                          <td>
+                            <Score value={entry.periodScore} />
+                          </td>
+                          <td>{periodEmissions(entry).toLocaleString()} kg</td>
+                          <td>{entry.streakDays} days</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </Panel>
+        </div>
       )}
 
       <div className="grid gap-4 lg:grid-cols-2">

@@ -68,7 +68,7 @@ function Profile() {
         (leaderboardPublic && anonymous !== leaderboardAnonymous)
       ) {
         if (leaderboardPublicId) {
-          await removeLeaderboardEntry(leaderboardPublicId);
+          await removeLeaderboardEntry(user.uid, leaderboardPublicId);
         }
       }
       await saveCloudAccount(user.uid, {
@@ -78,6 +78,7 @@ function Profile() {
       });
       if (isPublic) {
         await publishLeaderboardEntry(
+          user.uid,
           createLeaderboardEntry(
             publicId ?? crypto.randomUUID(),
             anonymous

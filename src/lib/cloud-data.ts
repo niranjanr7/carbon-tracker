@@ -8,6 +8,8 @@ import {
   orderBy,
   query,
   setDoc,
+  updateDoc,
+  where,
   writeBatch,
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
@@ -23,8 +25,13 @@ const facilityReportsCollection = (uid: string) =>
 const assistantConversationsCollection = (uid: string) =>
   collection(userDocument(uid), "assistant_conversations");
 const leaderboardCollection = () => collection(db, "leaderboard");
+const friendshipsCollection = () => collection(db, "friendships");
 const recordDocument = (uid: string, recordId: string) =>
   doc(recordsCollection(uid), recordId);
+const friendshipDocument = (friendshipId: string) =>
+  doc(friendshipsCollection(), friendshipId);
+const friendLeaderboardDocument = (uid: string) =>
+  doc(userDocument(uid), "friendLeaderboard", "summary");
 
 export type FacilityReport = {
   id: string;
@@ -49,6 +56,15 @@ export type LeaderboardEntry = {
   streakDays: number;
   badges: number;
   updatedAt: string;
+};
+
+export type Friendship = {
+  id: string;
+  memberIds: string[];
+  requesterId: string;
+  recipientId: string;
+  status: "pending" | "accepted";
+  createdAt: string;
 };
 
 export type AssistantMessage = {
@@ -132,13 +148,94 @@ export function watchLeaderboard(
   );
 }
 
-export async function publishLeaderboardEntry(entry: LeaderboardEntry) {
+export async function publishLeaderboardEntry(
+  uid: string,
+  entry: LeaderboardEntry,
+) {
   const { id, ...publicData } = entry;
-  await setDoc(doc(leaderboardCollection(), id), publicData);
+  const batch = writeBatch(db);
+  batch.set(doc(leaderboardCollection(), id), publicData);
+  batch.set(friendLeaderboardDocument(uid), publicData);
+  await batch.commit();
 }
 
-export async function removeLeaderboardEntry(id: string) {
-  await deleteDoc(doc(leaderboardCollection(), id));
+export async function removeLeaderboardEntry(uid: string, id: string) {
+  const batch = writeBatch(db);
+  batch.delete(doc(leaderboardCollection(), id));
+  batch.delete(friendLeaderboardDocument(uid));
+  await batch.commit();
+}
+
+export function watchFriendships(
+  uid: string,
+  onFriendships: (friendships: Friendship[]) => void,
+  onError: (error: Error) => void,
+) {
+  return onSnapshot(
+    query(friendshipsCollection(), where("memberIds", "array-contains", uid)),
+    (snapshot) =>
+      onFriendships(
+        snapshot.docs.map(
+          (friendship) =>
+            ({
+              ...friendship.data(),
+              id: friendship.id,
+            }) as Friendship,
+        ),
+      ),
+    onError,
+  );
+}
+
+export async function requestFriend(uid: string, friendUid: string) {
+  const [firstUid, secondUid] = [uid, friendUid].sort();
+  const friendshipId = `${firstUid}_${secondUid}`;
+  await setDoc(friendshipDocument(friendshipId), {
+    memberIds: [firstUid, secondUid],
+    requesterId: uid,
+    recipientId: friendUid,
+    status: "pending",
+    createdAt: new Date().toISOString(),
+  });
+}
+
+export async function acceptFriendRequest(friendshipId: string) {
+  await updateDoc(friendshipDocument(friendshipId), {
+    status: "accepted",
+    acceptedAt: new Date().toISOString(),
+  });
+}
+
+export async function removeFriendship(friendshipId: string) {
+  await deleteDoc(friendshipDocument(friendshipId));
+}
+
+export function watchFriendLeaderboard(
+  friendUids: string[],
+  onEntries: (entries: LeaderboardEntry[]) => void,
+  onError: (error: Error) => void,
+) {
+  const entries = new Map<string, LeaderboardEntry>();
+  const emit = () => onEntries([...entries.values()]);
+  if (friendUids.length === 0) {
+    emit();
+    return () => {};
+  }
+  const unsubscribes = friendUids.map((uid) =>
+    onSnapshot(
+      friendLeaderboardDocument(uid),
+      (snapshot) => {
+        if (snapshot.exists()) {
+          entries.set(uid, { ...snapshot.data(), id: uid } as LeaderboardEntry);
+        } else {
+          entries.delete(uid);
+        }
+        emit();
+      },
+      onError,
+    ),
+  );
+  return () => unsubscribes.forEach((unsubscribe) => unsubscribe());
 }
 
 export function watchAssistantConversations(
