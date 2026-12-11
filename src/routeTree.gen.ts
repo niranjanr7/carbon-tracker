@@ -18,6 +18,8 @@ import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as GoalsRouteImport } from './routes/goals'
 import { Route as HistoryRouteImport } from './routes/history'
 import { Route as IndustryRouteImport } from './routes/industry'
+import { Route as IndustryLoginRouteImport } from './routes/industry-login'
+import { Route as IndustryRegisterRouteImport } from './routes/industry-register'
 import { Route as LeaderboardRouteImport } from './routes/leaderboard'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as ProfileRouteImport } from './routes/profile'
@@ -70,6 +72,16 @@ const IndustryRoute = IndustryRouteImport.update({
   path: '/industry',
   getParentRoute: () => rootRouteImport,
 } as any)
+const IndustryLoginRoute = IndustryLoginRouteImport.update({
+  id: '/industry-login',
+  path: '/industry-login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const IndustryRegisterRoute = IndustryRegisterRouteImport.update({
+  id: '/industry-register',
+  path: '/industry-register',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LeaderboardRoute = LeaderboardRouteImport.update({
   id: '/leaderboard',
   path: '/leaderboard',
@@ -111,6 +123,8 @@ export interface FileRoutesByFullPath {
   '/goals': typeof GoalsRoute
   '/history': typeof HistoryRoute
   '/industry': typeof IndustryRoute
+  '/industry-login': typeof IndustryLoginRoute
+  '/industry-register': typeof IndustryRegisterRoute
   '/leaderboard': typeof LeaderboardRoute
   '/login': typeof LoginRoute
   '/profile': typeof ProfileRoute
@@ -128,6 +142,8 @@ export interface FileRoutesByTo {
   '/goals': typeof GoalsRoute
   '/history': typeof HistoryRoute
   '/industry': typeof IndustryRoute
+  '/industry-login': typeof IndustryLoginRoute
+  '/industry-register': typeof IndustryRegisterRoute
   '/leaderboard': typeof LeaderboardRoute
   '/login': typeof LoginRoute
   '/profile': typeof ProfileRoute
@@ -146,6 +162,8 @@ export interface FileRoutesById {
   '/goals': typeof GoalsRoute
   '/history': typeof HistoryRoute
   '/industry': typeof IndustryRoute
+  '/industry-login': typeof IndustryLoginRoute
+  '/industry-register': typeof IndustryRegisterRoute
   '/leaderboard': typeof LeaderboardRoute
   '/login': typeof LoginRoute
   '/profile': typeof ProfileRoute
@@ -165,6 +183,8 @@ export interface FileRouteTypes {
     | '/goals'
     | '/history'
     | '/industry'
+    | '/industry-login'
+    | '/industry-register'
     | '/leaderboard'
     | '/login'
     | '/profile'
@@ -182,6 +202,8 @@ export interface FileRouteTypes {
     | '/goals'
     | '/history'
     | '/industry'
+    | '/industry-login'
+    | '/industry-register'
     | '/leaderboard'
     | '/login'
     | '/profile'
@@ -199,6 +221,8 @@ export interface FileRouteTypes {
     | '/goals'
     | '/history'
     | '/industry'
+    | '/industry-login'
+    | '/industry-register'
     | '/leaderboard'
     | '/login'
     | '/profile'
@@ -217,6 +241,8 @@ export interface RootRouteChildren {
   GoalsRoute: typeof GoalsRoute
   HistoryRoute: typeof HistoryRoute
   IndustryRoute: typeof IndustryRoute
+  IndustryLoginRoute: typeof IndustryLoginRoute
+  IndustryRegisterRoute: typeof IndustryRegisterRoute
   LeaderboardRoute: typeof LeaderboardRoute
   LoginRoute: typeof LoginRoute
   ProfileRoute: typeof ProfileRoute
@@ -290,6 +316,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndustryRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/industry-login': {
+      id: '/industry-login'
+      path: '/industry-login'
+      fullPath: '/industry-login'
+      preLoaderRoute: typeof IndustryLoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/industry-register': {
+      id: '/industry-register'
+      path: '/industry-register'
+      fullPath: '/industry-register'
+      preLoaderRoute: typeof IndustryRegisterRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/leaderboard': {
       id: '/leaderboard'
       path: '/leaderboard'
@@ -345,6 +385,8 @@ const rootRouteChildren: RootRouteChildren = {
   GoalsRoute: GoalsRoute,
   HistoryRoute: HistoryRoute,
   IndustryRoute: IndustryRoute,
+  IndustryLoginRoute: IndustryLoginRoute,
+  IndustryRegisterRoute: IndustryRegisterRoute,
   LeaderboardRoute: LeaderboardRoute,
   LoginRoute: LoginRoute,
   ProfileRoute: ProfileRoute,

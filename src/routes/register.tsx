@@ -51,6 +51,7 @@ function Register() {
               name: f.name,
               email,
               joined: new Date().toISOString().slice(0, 10),
+              accountType: "individual",
             });
             toast.success("Account created");
             await nav({ to: consumeProtectedPath() });

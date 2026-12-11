@@ -324,6 +324,7 @@ function Industry() {
       title="Industry Intelligence"
       subtitle="Facility reporting desk · Track operational emissions by period."
       artwork="industry"
+      requiredAccountType="industry"
     >
       <section className="relative mb-5 overflow-hidden rounded-3xl bg-gradient-to-br from-[#062d1f] via-[#064c3d] to-[#08755d] p-6 text-white shadow-soft sm:p-8">
         <div className="absolute -right-14 -top-20 h-64 w-64 rounded-full border border-emerald-200/20" />

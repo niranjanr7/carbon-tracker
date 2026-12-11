@@ -80,6 +80,19 @@ export type AssistantConversation = {
   updatedAt: string;
 };
 
+export async function getAccountType(
+  uid: string,
+): Promise<"individual" | "industry"> {
+  const snapshot = await getDoc(settingsDocument(uid));
+  const profile: unknown = snapshot.data()?.["profile"];
+  return typeof profile === "object" &&
+    profile !== null &&
+    "accountType" in profile &&
+    profile.accountType === "industry"
+    ? "industry"
+    : "individual";
+}
+
 function isProfile(value: unknown): value is User {
   return (
     typeof value === "object" &&

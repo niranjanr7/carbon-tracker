@@ -23,6 +23,7 @@ import { signOut } from "firebase/auth";
 import { toast } from "sonner";
 import { auth } from "@/lib/firebase";
 import { RequireAuth } from "@/components/RequireAuth";
+import { useUser, type AccountType } from "@/lib/carbon";
 
 const nav = [
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
@@ -68,14 +69,16 @@ export function AppShell({
   subtitle,
   artwork,
   children,
+  requiredAccountType,
 }: {
   title: string;
   subtitle?: string;
   artwork: SectionArtwork;
   children: ReactNode;
+  requiredAccountType?: AccountType;
 }) {
   return (
-    <RequireAuth>
+    <RequireAuth {...(requiredAccountType ? { requiredAccountType } : {})}>
       <AppShellContent title={title} subtitle={subtitle} artwork={artwork}>
         {children}
       </AppShellContent>
@@ -96,10 +99,16 @@ function AppShellContent({
 }) {
   const [open, setOpen] = useState(false);
   const navigate = useNavigate();
+  const user = useUser();
+  const visibleNav = nav.filter(
+    (item) => item.to !== "/industry" || user.accountType === "industry",
+  );
   const logout = async () => {
     try {
       await signOut(auth);
-      await navigate({ to: "/login" });
+      await navigate({
+        to: user.accountType === "industry" ? "/industry-login" : "/login",
+      });
     } catch (error) {
       toast.error(
         error instanceof Error
@@ -117,7 +126,7 @@ function AppShellContent({
           <Logo light />
         </div>
         <nav className="space-y-1">
-          {nav.map((n) => (
+          {visibleNav.map((n) => (
             <Link
               key={n.to}
               to={n.to}

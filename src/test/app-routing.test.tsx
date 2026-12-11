@@ -18,15 +18,18 @@ describe("App routing", () => {
     expect(matches.at(-1)?.routeId).not.toBe(rootRouteId);
   });
 
-  it.each(["/industry", "/leaderboard", "/assistant"])(
-    "matches the new %s section",
-    (path) => {
-      const router = createRouter({
-        routeTree,
-        context: { queryClient: new QueryClient() },
-      });
+  it.each([
+    "/industry",
+    "/industry-login",
+    "/industry-register",
+    "/leaderboard",
+    "/assistant",
+  ])("matches the new %s section", (path) => {
+    const router = createRouter({
+      routeTree,
+      context: { queryClient: new QueryClient() },
+    });
 
-      expect(router.matchRoutes(path).at(-1)?.routeId).toBe(path);
-    },
-  );
+    expect(router.matchRoutes(path).at(-1)?.routeId).toBe(path);
+  });
 });

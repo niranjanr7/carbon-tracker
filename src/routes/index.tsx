@@ -51,12 +51,18 @@ function Index() {
           <a href="#features">Features</a>
           <a href="#how">How it works</a>
         </nav>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap justify-end gap-1 sm:gap-2">
           <Button variant="ghost" size="sm" asChild>
             <Link to="/login">Login</Link>
           </Button>
           <Button size="sm" asChild>
             <Link to="/register">Register</Link>
+          </Button>
+          <Button variant="outline" size="sm" asChild>
+            <Link to="/industry-login">Industry login</Link>
+          </Button>
+          <Button variant="outline" size="sm" asChild>
+            <Link to="/industry-register">Industry register</Link>
           </Button>
         </div>
       </header>

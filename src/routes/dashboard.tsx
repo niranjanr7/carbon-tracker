@@ -118,9 +118,12 @@ function DashboardContent() {
 
   useEffect(() => {
     if (!uid) return;
-    const stopReports = watchFacilityReports(uid, setReports, (error) =>
-      toast.error(`Unable to load industry preview: ${error.message}`),
-    );
+    const stopReports =
+      user.accountType === "industry"
+        ? watchFacilityReports(uid, setReports, (error) =>
+            toast.error(`Unable to load industry preview: ${error.message}`),
+          )
+        : undefined;
     const stopLeaderboard = watchLeaderboard(setLeaderboard, (error) =>
       toast.error(`Unable to load leaderboard preview: ${error.message}`),
     );
@@ -131,11 +134,11 @@ function DashboardContent() {
         toast.error(`Unable to load leaderboard status: ${error.message}`),
     );
     return () => {
-      stopReports();
+      stopReports?.();
       stopLeaderboard();
       stopAccount();
     };
-  }, [uid]);
+  }, [uid, user.accountType]);
 
   const askAssistant = () => {
     if (assistantQuestion.trim()) {
@@ -295,20 +298,22 @@ function DashboardContent() {
         </Panel>
       </div>
       <div className="mt-4 grid gap-4 lg:grid-cols-3">
-        <Panel className="flex items-center gap-4">
-          <Factory className="h-9 w-9 text-primary" />
-          <div className="min-w-0 flex-1">
-            <p className="font-semibold">Industry reporting</p>
-            <p className="truncate text-sm text-muted-foreground">
-              {reports.length
-                ? `${reports[0]?.facilityName ?? "Facility"} · ${reports[0]?.emissionsKg ?? 0} kg CO₂e`
-                : "No facility reports yet"}
-            </p>
-          </div>
-          <Button asChild size="sm" variant="outline">
-            <Link to="/industry">Open</Link>
-          </Button>
-        </Panel>
+        {user.accountType === "industry" && (
+          <Panel className="flex items-center gap-4">
+            <Factory className="h-9 w-9 text-primary" />
+            <div className="min-w-0 flex-1">
+              <p className="font-semibold">Industry reporting</p>
+              <p className="truncate text-sm text-muted-foreground">
+                {reports.length
+                  ? `${reports[0]?.facilityName ?? "Facility"} · ${reports[0]?.emissionsKg ?? 0} kg CO₂e`
+                  : "No facility reports yet"}
+              </p>
+            </div>
+            <Button asChild size="sm" variant="outline">
+              <Link to="/industry">Open</Link>
+            </Button>
+          </Panel>
+        )}
         <Panel className="flex items-center gap-4">
           <Trophy className="h-9 w-9 text-chart-2" />
           <div className="min-w-0 flex-1">

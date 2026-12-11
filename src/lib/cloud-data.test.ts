@@ -70,11 +70,31 @@ vi.mock("firebase/firestore", () => firestore);
 
 import {
   acceptFriendRequest,
+  getAccountType,
   migrateLocalAccountToCloud,
   publishLeaderboardEntry,
   removeLeaderboardEntry,
   requestFriend,
 } from "@/lib/cloud-data";
+
+describe("getAccountType", () => {
+  beforeEach(() => {
+    documents.clear();
+  });
+
+  it("recognizes industry profiles and treats older profiles as individual", async () => {
+    documents.set("/users/industry-user/settings/account", {
+      profile: {
+        name: "Factory",
+        email: "ops@example.com",
+        accountType: "industry",
+      },
+    });
+
+    await expect(getAccountType("industry-user")).resolves.toBe("industry");
+    await expect(getAccountType("existing-user")).resolves.toBe("individual");
+  });
+});
 
 describe("migrateLocalAccountToCloud", () => {
   beforeEach(() => {

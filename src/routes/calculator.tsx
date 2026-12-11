@@ -6,7 +6,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { addRecord, dailyElectricityEmissions, FACTORS } from "@/lib/carbon";
+import {
+  addRecord,
+  dailyElectricityEmissions,
+  FACTORS,
+  useUser,
+} from "@/lib/carbon";
 import { seo } from "@/lib/seo";
 
 export const Route = createFileRoute("/calculator")({
@@ -21,8 +26,10 @@ export const Route = createFileRoute("/calculator")({
 const sel =
   "flex h-9 w-full rounded-md border border-input bg-background px-3 text-sm";
 type Mode = "Car" | "Bus" | "Train" | "Bike" | "Bicycle";
+type TransportMode = Mode | "Truck" | "Large Truck";
 type Fuel = keyof typeof FACTORS.transport.Car;
 type Diet = keyof typeof FACTORS.food;
+const truckFactors = { Truck: 0.5, "Large Truck": 0.8 } as const;
 
 const normalizeLeadingZeros = (value: string) =>
   value.replace(/^(-?)0+(?=\d)/, "$1");
@@ -34,8 +41,10 @@ function CalculatorPage() {
 
 function CalculatorContent() {
   const nav = useNavigate();
+  const user = useUser();
+  const isIndustry = user.accountType === "industry";
   const [saving, setSaving] = useState(false);
-  const [mode, setMode] = useState<Mode>("Car");
+  const [mode, setMode] = useState<TransportMode>("Car");
   const [fuel, setFuel] = useState<Fuel>("Petrol");
   const [km, setKm] = useState("20");
   const [electricityUnits, setElectricityUnits] = useState("240");
@@ -43,10 +52,18 @@ function CalculatorContent() {
   const [householdMembers, setHouseholdMembers] = useState("1");
   const [lpg, setLpg] = useState("0.5");
   const [diet, setDiet] = useState<Diet>("Mixed");
+  const [foodPeople, setFoodPeople] = useState("1");
   const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
 
   const factor =
-    mode === "Car" ? FACTORS.transport.Car[fuel] : FACTORS.transport[mode];
+    mode === "Car"
+      ? FACTORS.transport.Car[fuel]
+      : mode === "Truck" || mode === "Large Truck"
+        ? truckFactors[mode]
+        : FACTORS.transport[mode];
+  const transportModes: TransportMode[] = isIndustry
+    ? ["Car", "Bus", "Train", "Bike", "Bicycle", "Truck", "Large Truck"]
+    : ["Car", "Bus", "Train", "Bike", "Bicycle"];
   const kmValue = numericValue(km);
   const electricityUnitsValue = numericValue(electricityUnits);
   const billingDaysValue = numericValue(billingDays);
@@ -60,12 +77,15 @@ function CalculatorContent() {
     electricityUnitsValue,
     billingDaysValue,
   ).toFixed(2);
-  const l = +(lpgValue * FACTORS.lpgPerKg).toFixed(2);
+  const l = isIndustry ? 0 : +(lpgValue * FACTORS.lpgPerKg).toFixed(2);
   const dailyEnergyEmissions = +(e + l).toFixed(2);
   const perPersonEnergyEmissions = +(
     dailyEnergyEmissions / householdMembersValue
   ).toFixed(2);
-  const f = FACTORS.food[diet];
+  const foodPeopleValue = Math.max(1, Math.floor(numericValue(foodPeople)));
+  const f = +(FACTORS.food[diet] * (isIndustry ? foodPeopleValue : 1)).toFixed(
+    2,
+  );
   const total = +(t + e + l + f).toFixed(2);
 
   const Result = ({
@@ -110,9 +130,9 @@ function CalculatorContent() {
                 <select
                   className={sel}
                   value={mode}
-                  onChange={(x) => setMode(x.target.value as Mode)}
+                  onChange={(x) => setMode(x.target.value as TransportMode)}
                 >
-                  {["Car", "Bus", "Train", "Bike", "Bicycle"].map((m) => (
+                  {transportModes.map((m) => (
                     <option key={m}>{m}</option>
                   ))}
                 </select>
@@ -192,51 +212,67 @@ function CalculatorContent() {
                   }}
                 />
               </div>
-              <div>
-                <Label>People in household</Label>
-                <Input
-                  type="number"
-                  min={1}
-                  step={1}
-                  value={householdMembers}
-                  onChange={(x) =>
-                    setHouseholdMembers(normalizeLeadingZeros(x.target.value))
-                  }
-                  onBlur={() =>
-                    setHouseholdMembers(String(householdMembersValue))
-                  }
-                />
-                <p className="mt-1 text-xs text-muted-foreground">
-                  Used to estimate an equal share per person.
-                </p>
-              </div>
-              <div>
-                <Label>LPG per day (kg)</Label>
-                <Input
-                  type="number"
-                  min={0}
-                  step={0.1}
-                  value={lpg}
-                  onChange={(x) =>
-                    setLpg(normalizeLeadingZeros(x.target.value))
-                  }
-                  onBlur={(x) => {
-                    if (!x.currentTarget.value) setLpg("0");
-                  }}
-                />
-              </div>
+              {!isIndustry && (
+                <>
+                  <div>
+                    <Label>People in household</Label>
+                    <Input
+                      type="number"
+                      min={1}
+                      step={1}
+                      value={householdMembers}
+                      onChange={(x) =>
+                        setHouseholdMembers(
+                          normalizeLeadingZeros(x.target.value),
+                        )
+                      }
+                      onBlur={() =>
+                        setHouseholdMembers(String(householdMembersValue))
+                      }
+                    />
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      Used to estimate an equal share per person.
+                    </p>
+                  </div>
+                  <div>
+                    <Label>LPG per day (kg)</Label>
+                    <Input
+                      type="number"
+                      min={0}
+                      step={0.1}
+                      value={lpg}
+                      onChange={(x) =>
+                        setLpg(normalizeLeadingZeros(x.target.value))
+                      }
+                      onBlur={(x) => {
+                        if (!x.currentTarget.value) setLpg("0");
+                      }}
+                    />
+                  </div>
+                </>
+              )}
             </div>
             <div className="space-y-4">
               <Result
-                label="Household Energy Emissions"
-                value={dailyEnergyEmissions}
-                calc={`${electricityUnitsValue} kWh ÷ ${billingDaysValue} days × ${FACTORS.electricityPerKwh} kg CO₂e/kWh + ${lpgValue} kg LPG × ${FACTORS.lpgPerKg}`}
+                label={
+                  isIndustry
+                    ? "Facility Electricity Emissions"
+                    : "Household Energy Emissions"
+                }
+                value={isIndustry ? e : dailyEnergyEmissions}
+                calc={
+                  isIndustry
+                    ? `${electricityUnitsValue} kWh ÷ ${billingDaysValue} days × ${FACTORS.electricityPerKwh} kg CO₂e/kWh`
+                    : `${electricityUnitsValue} kWh ÷ ${billingDaysValue} days × ${FACTORS.electricityPerKwh} kg CO₂e/kWh + ${lpgValue} kg LPG × ${FACTORS.lpgPerKg}`
+                }
               />
-              <Result
-                label="Equal-share estimate per person"
-                value={perPersonEnergyEmissions}
-                calc={`${dailyEnergyEmissions} kg CO₂e/day ÷ ${householdMembersValue} household member${householdMembersValue === 1 ? "" : "s"}`}
-              />
+              {!isIndustry && (
+                <Result
+                  label="Equal-share estimate per person"
+                  value={perPersonEnergyEmissions}
+                  calc={`${dailyEnergyEmissions} kg CO₂e/day ÷ ${householdMembersValue} household member${householdMembersValue === 1 ? "" : "s"}`}
+                />
+              )}
             </div>
           </TabsContent>
           <TabsContent value="food" className="mt-6 grid gap-6 md:grid-cols-2">
@@ -252,10 +288,29 @@ function CalculatorContent() {
                 ))}
               </select>
             </div>
+            {isIndustry && (
+              <div>
+                <Label>Number of People</Label>
+                <Input
+                  type="number"
+                  min={1}
+                  step={1}
+                  value={foodPeople}
+                  onChange={(x) =>
+                    setFoodPeople(normalizeLeadingZeros(x.target.value))
+                  }
+                  onBlur={() => setFoodPeople(String(foodPeopleValue))}
+                />
+              </div>
+            )}
             <Result
               label="Food Emissions"
               value={f}
-              calc={`${diet} diet average`}
+              calc={
+                isIndustry
+                  ? `${diet} diet average × ${foodPeopleValue} people`
+                  : `${diet} diet average`
+              }
             />
           </TabsContent>
           <TabsContent
@@ -269,9 +324,11 @@ function CalculatorContent() {
               <p>
                 Electricity: <b>{e}</b> kg
               </p>
-              <p>
-                LPG: <b>{l}</b> kg
-              </p>
+              {!isIndustry && (
+                <p>
+                  LPG: <b>{l}</b> kg
+                </p>
+              )}
               <p>
                 Food: <b>{f}</b> kg
               </p>
@@ -302,7 +359,8 @@ function CalculatorContent() {
                       energy: e,
                       lpg: l,
                       food: f,
-                      householdMembers: householdMembersValue,
+                      householdMembers: isIndustry ? 1 : householdMembersValue,
+                      ...(isIndustry ? { foodPeople: foodPeopleValue } : {}),
                     });
                     toast.success("Record saved");
                     await nav({ to: "/history" });

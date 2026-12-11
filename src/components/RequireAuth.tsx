@@ -3,10 +3,16 @@ import { onAuthStateChanged, type User } from "firebase/auth";
 import { useEffect, useState, type ReactNode } from "react";
 import { auth } from "@/lib/firebase";
 import { rememberProtectedPath } from "@/lib/auth";
-import { migrateLegacyUserData } from "@/lib/carbon";
-import { migrateLocalAccountToCloud } from "@/lib/cloud-data";
+import { migrateLegacyUserData, type AccountType } from "@/lib/carbon";
+import { getAccountType, migrateLocalAccountToCloud } from "@/lib/cloud-data";
 
-export function RequireAuth({ children }: { children: ReactNode }) {
+export function RequireAuth({
+  children,
+  requiredAccountType,
+}: {
+  children: ReactNode;
+  requiredAccountType?: AccountType;
+}) {
   const navigate = useNavigate();
   const pathname = useRouterState({
     select: (state) => state.location.pathname,
@@ -14,6 +20,7 @@ export function RequireAuth({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [accessDenied, setAccessDenied] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -24,6 +31,7 @@ export function RequireAuth({ children }: { children: ReactNode }) {
         const currentGeneration = ++generation;
         setLoading(true);
         setError(null);
+        setAccessDenied(false);
         if (!authenticatedUser) {
           setUser(null);
           setLoading(false);
@@ -36,6 +44,17 @@ export function RequireAuth({ children }: { children: ReactNode }) {
               authenticatedUser.email ?? "",
             );
             await migrateLocalAccountToCloud(authenticatedUser.uid);
+            if (
+              requiredAccountType &&
+              (await getAccountType(authenticatedUser.uid)) !==
+                requiredAccountType
+            ) {
+              if (active && currentGeneration === generation) {
+                setAccessDenied(true);
+                setLoading(false);
+              }
+              return;
+            }
             if (active && currentGeneration === generation) {
               setUser(authenticatedUser);
               setLoading(false);
@@ -62,14 +81,44 @@ export function RequireAuth({ children }: { children: ReactNode }) {
       active = false;
       unsubscribe();
     };
-  }, []);
+  }, [requiredAccountType]);
 
   useEffect(() => {
-    if (!loading && !error && !user) {
+    if (!loading && !error && !user && !accessDenied) {
       rememberProtectedPath(pathname);
-      void navigate({ to: "/login", replace: true });
+      void navigate({
+        to: requiredAccountType === "industry" ? "/industry-login" : "/login",
+        replace: true,
+      });
     }
-  }, [error, loading, navigate, pathname, user]);
+  }, [
+    accessDenied,
+    error,
+    loading,
+    navigate,
+    pathname,
+    requiredAccountType,
+    user,
+  ]);
+
+  if (accessDenied) {
+    return (
+      <div className="flex min-h-screen items-center justify-center p-4">
+        <div role="alert" className="max-w-md text-center">
+          <p className="font-semibold">Industry account required.</p>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Sign in with an industry account to access facility reporting.
+          </p>
+          <Link
+            to="/dashboard"
+            className="mt-4 inline-block text-primary underline"
+          >
+            Go to dashboard
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   if (error) {
     return (

@@ -86,6 +86,22 @@ describe("dailyElectricityEmissions", () => {
     ).toEqual([{ month: "2026-10", value: 48 }]);
   });
 
+  it("calculates industry food emissions per person when a group size is saved", () => {
+    expect(
+      monthlyPerPersonTotals([
+        {
+          id: "industry-1",
+          date: "2026-10-01",
+          transport: 10,
+          energy: 8,
+          lpg: 0,
+          food: 12,
+          foodPeople: 3,
+        },
+      ]),
+    ).toEqual([{ month: "2026-10", value: 22 }]);
+  });
+
   it("assigns monthly eco grades at the defined per-person thresholds", () => {
     expect(ecoGradeForMonthlyEmissions(99.9)).toBe("A");
     expect(ecoGradeForMonthlyEmissions(100)).toBe("B");

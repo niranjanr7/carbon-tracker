@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { FirebaseError } from "firebase/app";
-import { signInWithEmailAndPassword } from "firebase/auth";
+import { signInWithEmailAndPassword, signOut } from "firebase/auth";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -10,6 +10,7 @@ import { AuthCard } from "@/components/AuthCard";
 import { seo } from "@/lib/seo";
 import { auth } from "@/lib/firebase";
 import { consumeProtectedPath } from "@/lib/auth";
+import { getAccountType } from "@/lib/cloud-data";
 
 export const Route = createFileRoute("/login")({
   head: () => seo("Login", "Log in to your CarbonTracker account."),
@@ -28,11 +29,25 @@ function Login() {
           setLoading(true);
           const formData = new FormData(event.currentTarget);
           try {
-            await signInWithEmailAndPassword(
+            const credential = await signInWithEmailAndPassword(
               auth,
               String(formData.get("email")),
               String(formData.get("password")),
             );
+            let accountType: Awaited<ReturnType<typeof getAccountType>>;
+            try {
+              accountType = await getAccountType(credential.user.uid);
+            } catch (error) {
+              await signOut(auth);
+              throw error;
+            }
+            if (accountType !== "individual") {
+              await signOut(auth);
+              toast.error(
+                "This is an industry account. Please use the industry login.",
+              );
+              return;
+            }
             toast.success("Login successful");
             await nav({ to: consumeProtectedPath() });
           } catch (error) {

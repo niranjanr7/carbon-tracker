@@ -18,6 +18,7 @@ export type CarbonRecord = {
   lpg: number;
   food: number;
   householdMembers?: number;
+  foodPeople?: number;
 };
 
 export const FACTORS = {
@@ -55,7 +56,7 @@ export function monthlyPerPersonTotals(
     );
     const perPerson =
       record.transport +
-      record.food +
+      record.food / Math.max(1, Math.floor(record.foodPeople ?? 1)) +
       (record.energy + record.lpg) / householdMembers;
     const month = record.date.slice(0, 7);
     totals.set(month, (totals.get(month) ?? 0) + perPerson);
@@ -216,7 +217,15 @@ export async function deleteRecord(id: string) {
   save(load().filter((r) => r.id !== id));
 }
 
-export type User = { name: string; email: string; joined: string };
+export type AccountType = "individual" | "industry";
+export type User = {
+  name: string;
+  email: string;
+  joined: string;
+  accountType?: AccountType;
+  organization?: string;
+  sector?: string;
+};
 export function getUser(): User {
   const firebaseUser = auth.currentUser;
   if (typeof window === "undefined" || !firebaseUser) return EMPTY_USER;
