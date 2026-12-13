@@ -17,7 +17,7 @@ import { AppShell, Panel } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { auth } from "@/lib/firebase";
-import { useRecords } from "@/lib/carbon";
+import { useRecords, useUser } from "@/lib/carbon";
 import {
   acceptFriendRequest,
   publishLeaderboardEntry,
@@ -25,13 +25,21 @@ import {
   requestFriend,
   saveCloudAccount,
   watchAccount,
+  watchFacilityReports,
   watchFriendships,
   watchFriendLeaderboard,
+  watchIndustryLeaderboard,
   watchLeaderboard,
   type Friendship,
+  type IndustryLeaderboardEntry,
   type LeaderboardEntry,
+  syncIndustryLeaderboard,
 } from "@/lib/cloud-data";
-import { createLeaderboardEntry, scoreForPeriod } from "@/lib/leaderboard";
+import {
+  createIndustryLeaderboardEntries,
+  createLeaderboardEntry,
+  scoreForPeriod,
+} from "@/lib/leaderboard";
 import { seo } from "@/lib/seo";
 import { toast } from "sonner";
 
@@ -54,7 +62,13 @@ const medals = ["#d9a51b", "#9aa7ad", "#b96b3d"];
 
 function Leaderboard() {
   const records = useRecords();
+  const user = useUser();
+  const isIndustry = user.accountType === "industry";
   const [entries, setEntries] = useState<LeaderboardEntry[]>([]);
+  const [industryEntries, setIndustryEntries] = useState<
+    IndustryLeaderboardEntry[]
+  >([]);
+  const [industryLoading, setIndustryLoading] = useState(false);
   const [friendships, setFriendships] = useState<Friendship[]>([]);
   const [friendEntries, setFriendEntries] = useState<LeaderboardEntry[]>([]);
   const [publicOptIn, setPublicOptIn] = useState(false);
@@ -126,6 +140,52 @@ function Leaderboard() {
   }, [records, uid]);
 
   useEffect(() => {
+    if (!uid || !isIndustry) {
+      setIndustryEntries([]);
+      setIndustryLoading(false);
+      return;
+    }
+
+    setIndustryLoading(true);
+    let syncQueue = Promise.resolve();
+    const stopLeaderboard = watchIndustryLeaderboard(
+      setIndustryEntries,
+      (error) => {
+        setIndustryLoading(false);
+        toast.error(`Unable to load industry rankings: ${error.message}`);
+      },
+    );
+    const stopReports = watchFacilityReports(
+      uid,
+      (reports) => {
+        const nextEntries = createIndustryLeaderboardEntries(
+          uid,
+          reports,
+          user.organization || "",
+        );
+        if (nextEntries.length === 0) return;
+        syncQueue = syncQueue
+          .then(() => syncIndustryLeaderboard(uid, nextEntries))
+          .catch((error: unknown) => {
+            toast.error(
+              error instanceof Error
+                ? `Unable to update industry rankings: ${error.message}`
+                : "Unable to update industry rankings.",
+            );
+          });
+      },
+      (error) => {
+        setIndustryLoading(false);
+        toast.error(`Unable to load your facility reports: ${error.message}`);
+      },
+    );
+    return () => {
+      stopLeaderboard();
+      stopReports();
+    };
+  }, [isIndustry, uid, user.name, user.organization]);
+
+  useEffect(() => {
     if (!uid) return;
     return watchFriendships(uid, setFriendships, (error) =>
       toast.error(`Unable to load friend connections: ${error.message}`),
@@ -181,6 +241,16 @@ function Leaderboard() {
         ),
     [entries, period],
   );
+  const industryRanked = useMemo(
+    () =>
+      [...industryEntries].sort(
+        (a, b) =>
+          Number(b.hasData) - Number(a.hasData) ||
+          b.score - a.score ||
+          a.displayName.localeCompare(b.displayName),
+      ),
+    [industryEntries],
+  );
   const myRank = publicId
     ? ranked.findIndex((entry) => entry.id === publicId) + 1
     : 0;
@@ -222,17 +292,27 @@ function Leaderboard() {
     nextRank && myEntry
       ? Math.max(0, nextRank.periodScore - scoreForPeriod(myEntry, period))
       : 0;
+  const myIndustryRank = uid
+    ? industryRanked.findIndex(
+        (entry) => entry.ownerId === uid && entry.hasData,
+      ) + 1
+    : 0;
   const displayedRank =
-    boardType === "Friends"
-      ? uid
-        ? friendsRanked.findIndex((entry) => entry.id === uid) + 1
-        : 0
-      : myRank;
+    boardType === "Industries"
+      ? myIndustryRank
+      : boardType === "Friends"
+        ? uid
+          ? friendsRanked.findIndex((entry) => entry.id === uid) + 1
+          : 0
+        : myRank;
   const displayedRankGap =
     boardType === "Friends" && displayedRank > 1
-      ? friendsRanked[displayedRank - 2].periodScore -
-        friendsRanked[displayedRank - 1].periodScore
+      ? (friendsRanked[displayedRank - 2]?.periodScore ?? 0) -
+        (friendsRanked[displayedRank - 1]?.periodScore ?? 0)
       : rankGap;
+  const boardTypes: BoardType[] = isIndustry
+    ? ["Individuals", "Industries", "Friends"]
+    : ["Individuals", "Friends"];
   const chartData = useMemo(() => {
     const totals = new Map<string, number>();
     for (const record of records) {
@@ -303,7 +383,7 @@ function Leaderboard() {
     >
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap gap-2">
-          {(["Individuals", "Industries", "Friends"] as const).map((type) => (
+          {boardTypes.map((type) => (
             <Button
               key={type}
               variant={boardType === type ? "default" : "outline"}
@@ -313,59 +393,83 @@ function Leaderboard() {
             </Button>
           ))}
         </div>
-        <div className="flex flex-wrap gap-2">
-          {(
-            [
-              ["week", "This Week"],
-              ["month", "This Month"],
-              ["all", "All Time"],
-            ] as const
-          ).map(([value, label]) => (
-            <Button
-              key={value}
-              size="sm"
-              variant={period === value ? "secondary" : "outline"}
-              onClick={() => setPeriod(value)}
-            >
-              {label}
-            </Button>
-          ))}
-        </div>
+        {boardType !== "Industries" && (
+          <div className="flex flex-wrap gap-2">
+            {(
+              [
+                ["week", "This Week"],
+                ["month", "This Month"],
+                ["all", "All Time"],
+              ] as const
+            ).map(([value, label]) => (
+              <Button
+                key={value}
+                size="sm"
+                variant={period === value ? "secondary" : "outline"}
+                onClick={() => setPeriod(value)}
+              >
+                {label}
+              </Button>
+            ))}
+          </div>
+        )}
       </div>
 
       <Panel className="mb-4 bg-gradient-to-r from-[#e7f8ec] to-[#f7fcf8]">
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <p className="text-sm font-semibold text-primary">
-              {displayedRank
-                ? `You are #${displayedRank}`
-                : boardType === "Friends"
-                  ? "You are not ranked with friends"
-                  : "Your rank is private"}
-            </p>
-            <p className="text-sm text-muted-foreground">
-              {displayedRank
-                ? displayedRank === 1
-                  ? "You're at the top of the board!"
-                  : `${displayedRankGap} points from the next rank`
-                : boardType === "Friends"
-                  ? "Connect with friends and opt in to appear on their board."
-                  : "Opt in to share a summarized score and join the rankings."}
-            </p>
-          </div>
-          <div className="flex gap-2">
-            {!publicOptIn && (
-              <Button asChild variant="outline">
-                <Link to="/profile">Manage privacy</Link>
-              </Button>
-            )}
-            <Button variant="outline" onClick={() => void shareRank()}>
-              <Share2 className="mr-2 h-4 w-4" /> Share rank
-            </Button>
-            <Button variant="outline" onClick={() => void shareRank(true)}>
-              <Users className="mr-2 h-4 w-4" /> Challenge a friend
-            </Button>
-          </div>
+          {boardType === "Industries" ? (
+            <>
+              <div>
+                <p className="text-sm font-semibold text-primary">
+                  {displayedRank
+                    ? `Your top facility is #${displayedRank}`
+                    : "Industry rankings"}
+                </p>
+                <p className="text-sm text-muted-foreground">
+                  {displayedRank
+                    ? "Facility names and carbon scores are shared only with industry accounts."
+                    : "Your facility will be ranked after production data is reported."}
+                </p>
+              </div>
+              <p className="text-sm text-muted-foreground">
+                Ranked by carbon intensity across all reported periods
+              </p>
+            </>
+          ) : (
+            <>
+              <div>
+                <p className="text-sm font-semibold text-primary">
+                  {displayedRank
+                    ? `You are #${displayedRank}`
+                    : boardType === "Friends"
+                      ? "You are not ranked with friends"
+                      : "Your rank is private"}
+                </p>
+                <p className="text-sm text-muted-foreground">
+                  {displayedRank
+                    ? displayedRank === 1
+                      ? "You're at the top of the board!"
+                      : `${displayedRankGap} points from the next rank`
+                    : boardType === "Friends"
+                      ? "Connect with friends and opt in to appear on their board."
+                      : "Opt in to share a summarized score and join the rankings."}
+                </p>
+              </div>
+              <div className="flex gap-2">
+                {!publicOptIn && (
+                  <Button asChild variant="outline">
+                    <Link to="/profile">Manage privacy</Link>
+                  </Button>
+                )}
+                <Button variant="outline" onClick={() => void shareRank()}>
+                  <Share2 className="mr-2 h-4 w-4" /> Share rank
+                </Button>
+                <Button variant="outline" onClick={() => void shareRank(true)}>
+                  <Users className="mr-2 h-4 w-4" /> Challenge a friend
+                </Button>
+              </div>
+            </>
+          )}
         </div>
       </Panel>
 
@@ -466,18 +570,66 @@ function Leaderboard() {
             </>
           )}
         </>
-      ) : boardType === "Industries" ? (
-        <Panel className="mb-4 flex min-h-48 flex-col items-center justify-center text-center">
-          <Users className="mb-3 h-9 w-9 text-primary" />
-          <h2 className="font-semibold">
-            Industry rankings are not available yet
-          </h2>
-          <p className="mt-1 max-w-lg text-sm text-muted-foreground">
-            Facility reports are private to each account; organization-wide
-            rankings need a verified shared reporting workspace.
-          </p>
-        </Panel>
-      ) : (
+      ) : boardType === "Industries" && isIndustry ? (
+        industryRanked.length === 0 ? (
+          <Panel className="mb-4 flex min-h-48 flex-col items-center justify-center text-center">
+            <Users className="mb-3 h-9 w-9 text-primary" />
+            <h2 className="font-semibold">
+              {industryLoading
+                ? "Loading industry rankings…"
+                : "No industry facilities yet"}
+            </h2>
+            <p className="mt-1 max-w-lg text-sm text-muted-foreground">
+              Facility names and carbon scores are shared only with signed-in
+              industry accounts. Submit a facility report to be ranked.
+            </p>
+          </Panel>
+        ) : (
+          <Panel className="mb-4 overflow-x-auto">
+            <table className="w-full min-w-[480px] text-left text-sm">
+              <thead className="border-b text-xs text-muted-foreground">
+                <tr>
+                  <th className="py-3">Rank</th>
+                  <th>Facility</th>
+                  <th>Carbon-intensity score</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y">
+                {industryRanked.map((entry, index) => {
+                  const current = entry.ownerId === uid;
+                  return (
+                    <tr
+                      key={entry.id}
+                      className={current ? "bg-secondary/70" : ""}
+                    >
+                      <td className="py-3 font-semibold">
+                        {entry.hasData ? index + 1 : "—"}
+                      </td>
+                      <td>
+                        {entry.displayName}
+                        {current && (
+                          <span className="ml-2 rounded-full bg-primary/10 px-2 py-0.5 text-[10px] text-primary">
+                            YOUR FACILITY
+                          </span>
+                        )}
+                      </td>
+                      <td>
+                        {entry.hasData ? (
+                          <Score value={entry.score} />
+                        ) : (
+                          <span className="text-muted-foreground">
+                            Awaiting production data
+                          </span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </Panel>
+        )
+      ) : boardType === "Friends" ? (
         <div className="space-y-4">
           <Panel title="Connect with friends">
             <p className="mb-4 text-sm text-muted-foreground">
@@ -739,9 +891,13 @@ function Leaderboard() {
             )}
           </Panel>
         </div>
-      )}
+      ) : null}
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div
+        className={
+          boardType === "Industries" ? "hidden" : "grid gap-4 lg:grid-cols-2"
+        }
+      >
         <Panel title="Your emissions history">
           {chartData.length ? (
             <div className="h-56">
@@ -805,7 +961,13 @@ function Leaderboard() {
           </div>
         </Panel>
       </div>
-      <div className="mt-4 grid gap-4 lg:grid-cols-[1.2fr_0.8fr]">
+      <div
+        className={
+          boardType === "Industries"
+            ? "hidden"
+            : "mt-4 grid gap-4 lg:grid-cols-[1.2fr_0.8fr]"
+        }
+      >
         <Panel title="Eco badge showcase">
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {badges.map((badge, index) => {
@@ -844,7 +1006,13 @@ function Leaderboard() {
           </div>
         </Panel>
       </div>
-      <p className="mt-4 text-xs text-muted-foreground">
+      <p
+        className={
+          boardType === "Industries"
+            ? "hidden"
+            : "mt-4 text-xs text-muted-foreground"
+        }
+      >
         Eco score = 100 − normalized reported footprint + capped streak and
         badge bonuses. Scores are calculated from each opted-in user’s
         summarized emissions. Your detailed records remain private.

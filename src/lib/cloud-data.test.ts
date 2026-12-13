@@ -75,6 +75,7 @@ import {
   publishLeaderboardEntry,
   removeLeaderboardEntry,
   requestFriend,
+  syncIndustryLeaderboard,
 } from "@/lib/cloud-data";
 
 describe("getAccountType", () => {
@@ -273,5 +274,37 @@ describe("migrateLocalAccountToCloud", () => {
     expect(documents.has("/users/user-1/friendLeaderboard/summary")).toBe(
       false,
     );
+  });
+
+  it("synchronizes only the signed-in industry's facility ranking entries", async () => {
+    documents.set("/industryLeaderboard/old-facility", {
+      ownerId: "industry-1",
+      displayName: "Old Facility",
+    });
+    documents.set("/industryLeaderboard/other-facility", {
+      ownerId: "industry-2",
+      displayName: "Other Facility",
+    });
+
+    await syncIndustryLeaderboard("industry-1", [
+      {
+        id: "industry-1_New%20Facility",
+        ownerId: "industry-1",
+        displayName: "New Facility",
+        score: 90,
+        hasData: true,
+        updatedAt: "2026-12-07T00:00:00.000Z",
+      },
+    ]);
+
+    expect(documents.has("/industryLeaderboard/old-facility")).toBe(false);
+    expect(
+      documents.get("/industryLeaderboard/industry-1_New%20Facility"),
+    ).toMatchObject({
+      ownerId: "industry-1",
+      displayName: "New Facility",
+      score: 90,
+    });
+    expect(documents.has("/industryLeaderboard/other-facility")).toBe(true);
   });
 });

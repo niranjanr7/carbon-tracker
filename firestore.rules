@@ -7,6 +7,14 @@ service cloud.firestore {
       return request.auth != null && request.auth.uid == uid;
     }
 
+    function isIndustryAccount(uid) {
+      let accountPath = /databases/$(database)/documents/users/$(uid)/settings/account;
+      return request.auth != null
+             && request.auth.uid == uid
+             && exists(accountPath)
+             && get(accountPath).data.profile.accountType == 'industry';
+    }
+
     function friendshipIdFor(uidA, uidB) {
       return uidA < uidB ? uidA + '_' + uidB : uidB + '_' + uidA;
     }
@@ -67,6 +75,30 @@ service cloud.firestore {
              && entryData.badges is number
              && entryData.badges >= 0
              && entryData.badges <= 5
+             && entryData.updatedAt is string;
+    }
+
+    function isValidIndustryLeaderboardEntry(entryData) {
+      return entryData.keys().hasAll([
+               'ownerId',
+               'displayName',
+               'score',
+               'hasData',
+               'updatedAt'
+             ])
+             && entryData.keys().hasOnly([
+               'ownerId',
+               'displayName',
+               'score',
+               'hasData',
+               'updatedAt'
+             ])
+             && entryData.ownerId is string
+             && entryData.displayName is string
+             && entryData.score is number
+             && entryData.score >= 0
+             && entryData.score <= 100
+             && entryData.hasData is bool
              && entryData.updatedAt is string;
     }
 
@@ -157,6 +189,23 @@ service cloud.firestore {
       allow delete: if request.auth != null
                     && exists(/databases/$(database)/documents/users/$(request.auth.uid)/settings/account)
                     && get(/databases/$(database)/documents/users/$(request.auth.uid)/settings/account).data.leaderboardPublicId == entryId;
+    }
+
+    match /industryLeaderboard/{entryId} {
+      allow read: if request.auth != null
+                  && isIndustryAccount(request.auth.uid);
+      allow create: if request.auth != null
+                    && isIndustryAccount(request.auth.uid)
+                    && request.resource.data.ownerId == request.auth.uid
+                    && isValidIndustryLeaderboardEntry(request.resource.data);
+      allow update: if request.auth != null
+                    && isIndustryAccount(request.auth.uid)
+                    && resource.data.ownerId == request.auth.uid
+                    && request.resource.data.ownerId == request.auth.uid
+                    && isValidIndustryLeaderboardEntry(request.resource.data);
+      allow delete: if request.auth != null
+                    && isIndustryAccount(request.auth.uid)
+                    && resource.data.ownerId == request.auth.uid;
     }
   }
 }

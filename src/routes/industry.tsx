@@ -34,12 +34,15 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { auth } from "@/lib/firebase";
+import { useUser } from "@/lib/carbon";
 import {
   deleteFacilityReport,
   saveFacilityReport,
+  syncIndustryLeaderboard,
   watchFacilityReports,
   type FacilityReport,
 } from "@/lib/cloud-data";
+import { createIndustryLeaderboardEntries } from "@/lib/leaderboard";
 import { seo } from "@/lib/seo";
 import { toast } from "sonner";
 
@@ -81,6 +84,7 @@ const emptyForm = {
 };
 
 function Industry() {
+  const profile = useUser();
   const [reports, setReports] = useState<FacilityReport[]>([]);
   const [loading, setLoading] = useState(true);
   const [reloadKey, setReloadKey] = useState(0);
@@ -97,18 +101,34 @@ function Industry() {
       setLoading(false);
       return;
     }
+    let syncQueue = Promise.resolve();
     return watchFacilityReports(
       user.uid,
       (nextReports) => {
         setReports(nextReports);
         setLoading(false);
+        const entries = createIndustryLeaderboardEntries(
+          user.uid,
+          nextReports,
+          profile.organization || "",
+        );
+        if (entries.length === 0) return;
+        syncQueue = syncQueue
+          .then(() => syncIndustryLeaderboard(user.uid, entries))
+          .catch((error: unknown) => {
+            toast.error(
+              error instanceof Error
+                ? `Unable to update industry rankings: ${error.message}`
+                : "Unable to update industry rankings.",
+            );
+          });
       },
       (error) => {
         setLoading(false);
         toast.error(`Unable to load facility reports: ${error.message}`);
       },
     );
-  }, [reloadKey]);
+  }, [profile.name, profile.organization, reloadKey]);
 
   const filtered = useMemo(
     () =>

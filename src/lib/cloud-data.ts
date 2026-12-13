@@ -25,6 +25,8 @@ const facilityReportsCollection = (uid: string) =>
 const assistantConversationsCollection = (uid: string) =>
   collection(userDocument(uid), "assistant_conversations");
 const leaderboardCollection = () => collection(db, "leaderboard");
+const industryLeaderboardCollection = () =>
+  collection(db, "industryLeaderboard");
 const friendshipsCollection = () => collection(db, "friendships");
 const recordDocument = (uid: string, recordId: string) =>
   doc(recordsCollection(uid), recordId);
@@ -55,6 +57,15 @@ export type LeaderboardEntry = {
   allTimeKg: number;
   streakDays: number;
   badges: number;
+  updatedAt: string;
+};
+
+export type IndustryLeaderboardEntry = {
+  id: string;
+  ownerId: string;
+  displayName: string;
+  score: number;
+  hasData: boolean;
   updatedAt: string;
 };
 
@@ -177,6 +188,61 @@ export async function removeLeaderboardEntry(uid: string, id: string) {
   batch.delete(doc(leaderboardCollection(), id));
   batch.delete(friendLeaderboardDocument(uid));
   await batch.commit();
+}
+
+export function watchIndustryLeaderboard(
+  onEntries: (entries: IndustryLeaderboardEntry[]) => void,
+  onError: (error: Error) => void,
+) {
+  return onSnapshot(
+    industryLeaderboardCollection(),
+    (snapshot) =>
+      onEntries(
+        snapshot.docs.map(
+          (entry) =>
+            ({ ...entry.data(), id: entry.id }) as IndustryLeaderboardEntry,
+        ),
+      ),
+    onError,
+  );
+}
+
+export async function syncIndustryLeaderboard(
+  uid: string,
+  entries: IndustryLeaderboardEntry[],
+) {
+  const existing = await getDocs(
+    query(industryLeaderboardCollection(), where("ownerId", "==", uid)),
+  );
+  const nextIds = new Set(entries.map((entry) => entry.id));
+  const staleIds = existing.docs
+    .filter(
+      (entry) => entry.data()["ownerId"] === uid && !nextIds.has(entry.id),
+    )
+    .map((entry) => entry.id);
+  const writes = [
+    ...staleIds.map((id) => ({ id, entry: null })),
+    ...entries.map((entry) => ({ id: entry.id, entry })),
+  ];
+
+  for (let index = 0; index < writes.length; index += 450) {
+    const batch = writeBatch(db);
+    for (const write of writes.slice(index, index + 450)) {
+      const reference = doc(industryLeaderboardCollection(), write.id);
+      if (write.entry) {
+        batch.set(reference, {
+          ownerId: write.entry.ownerId,
+          displayName: write.entry.displayName,
+          score: write.entry.score,
+          hasData: write.entry.hasData,
+          updatedAt: write.entry.updatedAt,
+        });
+      } else {
+        batch.delete(reference);
+      }
+    }
+    await batch.commit();
+  }
 }
 
 export function watchFriendships(

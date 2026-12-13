@@ -1,5 +1,61 @@
 import { totalOf, type CarbonRecord } from "@/lib/carbon";
-import type { LeaderboardEntry } from "@/lib/cloud-data";
+import type {
+  FacilityReport,
+  IndustryLeaderboardEntry,
+  LeaderboardEntry,
+} from "@/lib/cloud-data";
+
+export function createIndustryLeaderboardEntries(
+  uid: string,
+  reports: FacilityReport[],
+  fallbackFacilityName: string,
+): IndustryLeaderboardEntry[] {
+  const facilities = new Map<
+    string,
+    { displayName: string; emissionsKg: number; productionTonnes: number }
+  >();
+
+  for (const report of reports) {
+    const displayName = report.facilityName.trim();
+    const key = displayName.toLocaleLowerCase();
+    if (!key) continue;
+    const facility = facilities.get(key) ?? {
+      displayName,
+      emissionsKg: 0,
+      productionTonnes: 0,
+    };
+    facility.emissionsKg += report.emissionsKg;
+    facility.productionTonnes += report.productionTonnes;
+    facilities.set(key, facility);
+  }
+
+  if (facilities.size === 0 && fallbackFacilityName.trim()) {
+    const displayName = fallbackFacilityName.trim();
+    facilities.set(displayName.toLocaleLowerCase(), {
+      displayName,
+      emissionsKg: 0,
+      productionTonnes: 0,
+    });
+  }
+
+  const updatedAt = new Date().toISOString();
+  return [...facilities.entries()].map(([key, facility]) => {
+    const hasData = facility.productionTonnes > 0;
+    const intensity = hasData
+      ? facility.emissionsKg / facility.productionTonnes
+      : 0;
+    return {
+      id: `${uid}_${encodeURIComponent(key)}`,
+      ownerId: uid,
+      displayName: facility.displayName,
+      score: hasData
+        ? Math.max(0, Math.min(100, Math.round(100 - intensity / 10)))
+        : 0,
+      hasData,
+      updatedAt,
+    };
+  });
+}
 
 export function createLeaderboardEntry(
   id: string,
